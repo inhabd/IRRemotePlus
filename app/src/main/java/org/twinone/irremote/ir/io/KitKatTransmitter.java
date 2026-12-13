@@ -6,6 +6,7 @@ import android.hardware.ConsumerIrManager;
 import android.os.Build;
 import android.os.SystemClock;
 import org.twinone.irremote.ir.Signal;
+import org.twinone.irremote.ir.CarrierResolver;
 import org.twinone.irremote.ir.SignalCorrector;
 import org.twinone.irremote.ir.TransmissionEngine;
 import org.twinone.irremote.ir.TransmissionPlan;
@@ -23,6 +24,7 @@ public class KitKatTransmitter extends Transmitter {
     private final SignalCorrector corrector;
     private final TransmissionEngine engine;
     private Signal signal;
+    private int lastRequestedCarrier, lastActualCarrier;
 
     static synchronized KitKatTransmitter shared(Context context) {
         if (instance == null) instance = new KitKatTransmitter(context.getApplicationContext());
@@ -40,25 +42,36 @@ public class KitKatTransmitter extends Transmitter {
             public void schedule(Runnable task, long delayUs) { WORKER.schedule(task, delayUs, TimeUnit.MICROSECONDS); }
             public void diagnostic(String message) { IrDiagnostics.record(message); }
             public void send(int frequency, int[] pattern) {
-                if (!supported(frequency)) throw new IllegalArgumentException("Carrier unsupported: " + frequency);
+                int actualFrequency = resolveCarrier(frequency);
                 setTransmitting(true);
-                try { manager.transmit(frequency, pattern); }
+                try { manager.transmit(actualFrequency, pattern); }
                 finally { setTransmitting(false); }
             }
         });
-        IrDiagnostics.record("device=" + Build.MANUFACTURER + " " + Build.MODEL + " Android="
+        IrDiagnostics.environment("app", org.twinone.irremote.BuildConfig.VERSION_NAME);
+        IrDiagnostics.environment("device", Build.MANUFACTURER + " " + Build.MODEL + " Android="
                 + Build.VERSION.RELEASE + " sdk=" + Build.VERSION.SDK_INT + " emitter=true");
-        ConsumerIrManager.CarrierFrequencyRange[] ranges = manager.getCarrierFrequencies();
-        if (ranges != null) for (ConsumerIrManager.CarrierFrequencyRange range : ranges)
-            IrDiagnostics.record("carrierRange=" + range.getMinFrequency() + ".." + range.getMaxFrequency());
     }
 
-    private boolean supported(int frequency) {
+    private int resolveCarrier(int frequency) {
         ConsumerIrManager.CarrierFrequencyRange[] ranges = manager.getCarrierFrequencies();
-        if (ranges == null || ranges.length == 0) return true;
-        for (ConsumerIrManager.CarrierFrequencyRange range : ranges)
-            if (frequency >= range.getMinFrequency() && frequency <= range.getMaxFrequency()) return true;
-        return false;
+        int[][] limits = ranges == null ? null : new int[ranges.length][2];
+        StringBuilder description = new StringBuilder();
+        if (ranges != null) for (int i = 0; i < ranges.length; i++) {
+            limits[i][0] = ranges[i].getMinFrequency(); limits[i][1] = ranges[i].getMaxFrequency();
+            if (description.length() > 0) description.append(',');
+            description.append(limits[i][0]).append("..").append(limits[i][1]);
+        }
+        IrDiagnostics.environment("carrierRanges", description.length() == 0 ? "unavailable; attempting requested carrier" : description.toString());
+        int selected = CarrierResolver.resolve(frequency, limits);
+        IrDiagnostics.environment("lastCarrier", "requestedHz=" + frequency + " actualHz=" + selected);
+        if (frequency != lastRequestedCarrier || selected != lastActualCarrier) {
+            IrDiagnostics.record("carrier requestedHz=" + frequency + " actualHz=" + selected
+                    + (frequency == selected ? " exact" : " adjusted within rounding tolerance")
+                    + " ranges=" + description);
+            lastRequestedCarrier = frequency; lastActualCarrier = selected;
+        }
+        return selected;
     }
 
     public synchronized void setSignal(Signal value) { signal = value == null ? null : value.clone(); }

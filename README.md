@@ -11,6 +11,7 @@ GPLv3-or-later; offline operation; no telemetry or INTERNET permission.
 * [Changes, usage, build instructions and long-burst diagnosis](docs/IR-REMOTE-PLUS.md)
 * [Hardware test procedure and untested results](docs/HARDWARE-TESTS.md)
 * [Software test results](docs/TEST-RESULTS.md)
+* [1.8.1 carrier rejection fix](docs/CARRIER-FIX-1.8.1.md) and [validation](docs/TEST-RESULTS-1.8.1.md)
 
 ## Upstream IRRemote
 

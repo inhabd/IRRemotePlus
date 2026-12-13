@@ -5,13 +5,20 @@ Status: **NOT RUN — user requested skipping hardware tests.** No authorized AD
 phone, TV or optical receiver was available during development.
 No entry below is a compatibility claim. Replace “Not run” only with observed results.
 
+Follow-up evidence: the user installed/launched 1.8.0 and imported a previously
+working remote. They report no TV response. Copied phone logs establish app-side
+rejection of 38028 Hz before ConsumerIrManager.transmit for both NEC and the
+1.87-second code. Physical emission and the advertised carrier range were not
+measured/reported. Version 1.8.1 addresses nearby supported carrier selection;
+successful on-device control after that fix is still pending.
+
 | Test | Required observation / acceptance | Result |
 |---|---|---|
 | Install alongside original | Both packages install and launch independently; export/share authorities do not conflict | Not run |
 | Device identity | Record model, build fingerprint, SDK/release; verify claimed Android 17 on device | Not run |
 | IR availability | hasIrEmitter=true; carrier range includes ~38 kHz; no HAL exception | Not run |
 | Legacy import/export | Import actual JSON and TXT; compare layout screenshot, dimensions/colors and export; reload app | Not run |
-| Basic commands | Digit, navigation, volume, power work at recorded distance/angle | Not run |
+| Basic commands | Digit, navigation, volume, power work at recorded distance/angle | User reports failure on 1.8.0; logs show carrier rejection before HAL call. 1.8.1 retest pending |
 | Short bursts | Digit 1 at 100/324/540/1000/1870 ms; note digit vs long-press/Quick Access response, 5 trials each | Not run |
 | Optical NEC cadence | Logic analyzer/photodiode: one full data frame, then 9ms mark / 2.25ms space / 560us mark; repeats start ~108ms apart | Not run |
 | Release/cancel | Hold volume, release; drag outside, cancel/interruption; no further frames beyond admitted HAL call | Not run |

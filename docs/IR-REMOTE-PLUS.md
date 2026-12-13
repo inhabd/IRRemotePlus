@@ -11,14 +11,16 @@ Target hardware: Unihertz Titan 2 Elite, Android 17, LG OLED55BXPUA.
 during initial development; the user requested skipping hardware tests. Unit tests, simulated Android tests, and APK validation
 cannot establish emitter behavior or TV reception. See HARDWARE-TESTS.md.
 
-Package: `org.inhabd.irremote.plus`, version `1.8.0-plus` (1800).
+Package: `org.inhabd.irremote.plus`, current version `1.8.1-plus` (1801).
+See [the 1.8.1 carrier fix](CARRIER-FIX-1.8.1.md) for the user-reported
+reject-before-transmit failure and nearby supported carrier selection.
 The Java namespace stays `org.twinone.irremote` to preserve the existing code and
 resources. FileProvider uses the new application ID, allowing side-by-side installation.
 The testing APK is signed with a development key; keep the local ignored
 `.signing/debug.keystore` if you want future builds to update this installation.
 Do not distribute that private key. This is a sideload build, not a Play Store release.
 
-Install with `adb install -r IRRemotePlus-1.8.0-debug.apk` or Android's package installer.
+Install with `adb install -r IRRemotePlus-1.8.1-debug.apk` or Android's package installer.
 Export remotes from the original app, then import their JSON or TXT files into Plus.
 The separate app sandbox cannot automatically read the original app's private files.
 The document picker accepts text/plain, application/json and application/octet-stream.
