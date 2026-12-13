@@ -8,6 +8,7 @@ public class SignalFactory {
      * Auto detect the format, and parse the signal
      */
     public static Signal parse(String signal) {
+        if (signal != null) signal = signal.trim();
         final int format = getFormat(signal);
         if (format == Signal.FORMAT_UNKNOWN) {
             throw new RuntimeException("Could not parse signal (" + signal
@@ -48,8 +49,8 @@ public class SignalFactory {
 
     public static String toGlobalCache(Signal s) {
         int[] pattern = s.getPattern();
-        StringBuilder sb = new StringBuilder(pattern[0]);
-        for (int i = 1; i < pattern.length; i++)
+        StringBuilder sb = new StringBuilder().append(s.getFrequency());
+        for (int i = 0; i < pattern.length; i++)
             sb.append(',').append(pattern[i]);
         return sb.toString();
     }
@@ -80,13 +81,14 @@ public class SignalFactory {
 
     private static Signal fromPronto(String in) {
         in = in.trim();
-        final String[] split = in.split(" ");
+        final String[] split = in.split("\\s+");
+        if (split.length < 4) throw new IllegalArgumentException("Pronto header is incomplete");
         final long[] pronto = new long[split.length];
         for (int i = 0; i < split.length; i++) {
             pronto[i] = Long.parseLong(split[i], 16);
         }
 
-        if (pronto[0] != 0)
+        if (pronto[0] != 0 || pronto[1] <= 0 || pronto[1] > 65535)
             throw new IllegalArgumentException("Invalid pronto code");
 
         int freq = (int) (1000000 / (pronto[1] * 0.241246));
@@ -94,15 +96,19 @@ public class SignalFactory {
         final int bps1 = (int) pronto[2] * 2;
         final int bps2 = (int) pronto[3] * 2;
         final int offset = 4;
+        if (bps1 + bps2 == 0 || split.length != offset + bps1 + bps2)
+            throw new IllegalArgumentException("Pronto pair counts do not match payload");
 
         final int[] pattern = new int[bps1 + bps2];
         for (int i = 0; i < pattern.length; i++) {
             pattern[i] = (int) pronto[offset + i];
-            if (pattern[i] <= 0)
-                pattern[i] = 1;
+            if (pattern[i] <= 0 || pattern[i] > 65535)
+                throw new IllegalArgumentException("Invalid Pronto duration");
         }
 
-        return new Signal(freq, pattern);
+        Signal result = new Signal(freq, pattern);
+        result.setIntroLength(bps1);
+        return result;
     }
 
     /**
@@ -115,14 +121,14 @@ public class SignalFactory {
         ArrayList<Long> pronto = new ArrayList<>();
         pronto.add(0L);
 
-        int frequency = (int) (1000000 / (s.getFrequency() * 0.241246));
+        int frequency = (int) Math.round(1000000 / (s.getFrequency() * 0.241246));
         pronto.add((long) frequency);
 
         // Add bps
-        int bps = s.getPattern().length / 2;
+        int bps = s.getIntroLength() / 2;
         pronto.add((long) bps);
         // 2nd bps = 0
-        pronto.add(0L);
+        pronto.add((long) (s.getPattern().length - s.getIntroLength()) / 2);
 
         for (int i : s.getPattern()) {
             pronto.add((long) i);

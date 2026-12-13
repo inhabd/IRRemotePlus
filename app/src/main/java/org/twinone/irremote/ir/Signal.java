@@ -12,6 +12,14 @@ public class Signal {
     private int mFrequency;
     private int[] mPattern;
     private boolean isFixed;
+    private int introLength = -1;
+
+    public int getIntroLength() { return introLength < 0 ? mPattern.length : introLength; }
+    public void setIntroLength(int length) {
+        if (length < 0 || length > mPattern.length || length % 2 != 0)
+            throw new IllegalArgumentException("Invalid intro length");
+        introLength = length;
+    }
 
     public Signal(int frequency, int[] pattern) {
         this.mFrequency = frequency;
@@ -51,6 +59,7 @@ public class Signal {
     public Signal clone() {
         Signal s = new Signal(mFrequency, mPattern);
         s.isFixed = isFixed;
+        s.introLength = introLength;
         return s;
     }
 

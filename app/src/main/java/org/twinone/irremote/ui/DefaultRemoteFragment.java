@@ -10,6 +10,11 @@ public class DefaultRemoteFragment extends BaseRemoteFragment {
 
     private TransmitOnTouchListener mTransmitOnTouchListener;
 
+    @Override public void onPause() {
+        if (mTransmitOnTouchListener != null) mTransmitOnTouchListener.cancel();
+        super.onPause();
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);

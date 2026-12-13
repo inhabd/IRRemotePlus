@@ -41,6 +41,16 @@ public abstract class ProviderActivity extends ToolbarActivity implements Provid
     private Transmitter mTransmitter;
     private boolean mOrganize = true;
 
+    @Override protected void onPause() {
+        if (mTransmitter != null) mTransmitter.pause();
+        super.onPause();
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (!focused && mTransmitter != null) mTransmitter.pause();
+    }
+
     private void showSaveRemoteDialog(AppCompatActivity activity, Remote remote) {
         SaveRemoteDialog.newInstance(remote).show(activity);
     }

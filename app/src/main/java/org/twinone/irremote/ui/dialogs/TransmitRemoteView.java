@@ -16,6 +16,12 @@ public class TransmitRemoteView extends RemoteView {
     private Transmitter mTransmitter;
     private TransmitOnTouchListener mTransmitOnTouchListener;
 
+    @Override protected void onDetachedFromWindow() {
+        if (mTransmitOnTouchListener != null) mTransmitOnTouchListener.cancel();
+        if (mTransmitter != null) mTransmitter.pause();
+        super.onDetachedFromWindow();
+    }
+
     public TransmitRemoteView(Context context, Remote remote) {
         super(context, remote);
     }

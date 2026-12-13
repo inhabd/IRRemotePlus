@@ -1,136 +1,87 @@
+/* IR Remote Plus additions, GPL-3.0-or-later. */
 package org.twinone.irremote.ir.io;
 
 import android.content.Context;
 import android.hardware.ConsumerIrManager;
-import android.hardware.ConsumerIrManager.CarrierFrequencyRange;
-import android.util.Log;
-
+import android.os.Build;
+import android.os.SystemClock;
 import org.twinone.irremote.ir.Signal;
 import org.twinone.irremote.ir.SignalCorrector;
+import org.twinone.irremote.ir.TransmissionEngine;
+import org.twinone.irremote.ir.TransmissionPlan;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
+/** Shared for every preview, remote, keyboard and diagnostic path in this process. */
 public class KitKatTransmitter extends Transmitter {
+    private static final ScheduledThreadPoolExecutor WORKER = new ScheduledThreadPoolExecutor(1, r -> {
+        Thread t = new Thread(r, "IRRemotePlus-IR"); t.setDaemon(true); return t;
+    });
+    @android.annotation.SuppressLint("StaticFieldLeak") // shared() retains application context only.
+    private static KitKatTransmitter instance;
+    private final ConsumerIrManager manager;
+    private final SignalCorrector corrector;
+    private final TransmissionEngine engine;
+    private Signal signal;
 
-    private static final String TAG = "KitKatTransmitter";
-    private final ConsumerIrManager mIrManager;
-    private final Runnable mTransmitRunnable = new TransmitterRunnable();
-    private SignalCorrector mSignalCorrector;
-    private volatile boolean mWaitingForTransmission;
-    private volatile Signal mSignal;
-    private volatile boolean mHasTransmittedOnce;
+    static synchronized KitKatTransmitter shared(Context context) {
+        if (instance == null) instance = new KitKatTransmitter(context.getApplicationContext());
+        return instance;
+    }
 
-    public KitKatTransmitter(Context context) {
+    private KitKatTransmitter(Context context) {
         super(context);
-        mIrManager = (ConsumerIrManager) context
-                .getSystemService(Context.CONSUMER_IR_SERVICE);
-        if (!isAvailable()) {
-            throw new ComponentNotAvailableException(
-                    "Transmitter not available on this device");
-        }
-
-        mSignalCorrector = new SignalCorrector(context);
-    }
-
-    boolean isAvailable() {
-        return mIrManager.hasIrEmitter();
-    }
-
-    public void transmit() {
-        if (isInvalidFrequency(mSignal.getFrequency()))
-            return;
-        transmitImpl(mSignal);
-    }
-
-    public void setSignal(Signal signal) {
-        mHasTransmittedOnce = false;
-        mSignal = signal;
-    }
-
-    public void startTransmitting() {
-        if (isInvalidFrequency(mSignal.getFrequency()))
-            return;
-        if (mWaitingForTransmission)
-            stopTransmitting(false);
-
-        mWaitingForTransmission = true;
-        // Log.d(TAG, "Setting hasTransmitted to false");
-        // mRunnable = new TransmitterRunnable();
-        mHandler.post(mTransmitRunnable);
-    }
-
-    private synchronized void transmitImpl(Signal signal) {
-        if (signal == null)
-            return;
-        Signal realSignal = signal.clone().fix(mSignalCorrector);
-
-        if (getListener() != null) {
-            getListener().onBeforeTransmit();
-        }
-        setTransmitting(true);
-        mIrManager.transmit(realSignal.getFrequency(), realSignal.getPattern());
-        setTransmitting(false);
-        if (getListener() != null) {
-            getListener().onAfterTransmit();
-        }
-    }
-
-    /**
-     * @param transmitAtLeastOnce If this is set to true, the signal is transmitted at least
-     *                            once
-     */
-    public void stopTransmitting(boolean transmitAtLeastOnce) {
-        if (mHandler == null)
-            Log.d(TAG, "Null handler");
-        if (mTransmitRunnable == null)
-            Log.d(TAG, "Null Runnable");
-
-        mHandler.removeCallbacks(mTransmitRunnable);
-        if (transmitAtLeastOnce && !mHasTransmittedOnce) {
-            mHandler.post(new Runnable() {
-                @Override
-                public void run() {
-                    transmitImpl(mSignal);
-                }
-            });
-        } else {
-            Log.d(TAG, "Not transmitting signal");
-            mWaitingForTransmission = false;
-        }
-        mHasTransmittedOnce = false;
-
-    }
-
-    @Override
-    public boolean hasTransmittedOnce() {
-        return mHasTransmittedOnce;
-    }
-
-    private boolean isInvalidFrequency(int frequency) {
-        for (CarrierFrequencyRange cfr : mIrManager.getCarrierFrequencies()) {
-            if (frequency <= cfr.getMaxFrequency()
-                    && frequency >= cfr.getMinFrequency()) {
-                return false;
+        manager = (ConsumerIrManager) context.getSystemService(Context.CONSUMER_IR_SERVICE);
+        if (manager == null || !manager.hasIrEmitter())
+            throw new ComponentNotAvailableException("No ConsumerIrManager emitter");
+        corrector = new SignalCorrector(context);
+        engine = new TransmissionEngine(new TransmissionEngine.Driver() {
+            public long nowUs() { return SystemClock.elapsedRealtimeNanos() / 1000; }
+            public void schedule(Runnable task, long delayUs) { WORKER.schedule(task, delayUs, TimeUnit.MICROSECONDS); }
+            public void diagnostic(String message) { IrDiagnostics.record(message); }
+            public void send(int frequency, int[] pattern) {
+                if (!supported(frequency)) throw new IllegalArgumentException("Carrier unsupported: " + frequency);
+                setTransmitting(true);
+                try { manager.transmit(frequency, pattern); }
+                finally { setTransmitting(false); }
             }
-        }
-        return true;
+        });
+        IrDiagnostics.record("device=" + Build.MANUFACTURER + " " + Build.MODEL + " Android="
+                + Build.VERSION.RELEASE + " sdk=" + Build.VERSION.SDK_INT + " emitter=true");
+        ConsumerIrManager.CarrierFrequencyRange[] ranges = manager.getCarrierFrequencies();
+        if (ranges != null) for (ConsumerIrManager.CarrierFrequencyRange range : ranges)
+            IrDiagnostics.record("carrierRange=" + range.getMinFrequency() + ".." + range.getMaxFrequency());
     }
 
-    @Override
-    public void pause() {
-        mHandler.removeCallbacks(mTransmitRunnable);
+    private boolean supported(int frequency) {
+        ConsumerIrManager.CarrierFrequencyRange[] ranges = manager.getCarrierFrequencies();
+        if (ranges == null || ranges.length == 0) return true;
+        for (ConsumerIrManager.CarrierFrequencyRange range : ranges)
+            if (frequency >= range.getMinFrequency() && frequency <= range.getMaxFrequency()) return true;
+        return false;
     }
 
-    private class TransmitterRunnable implements Runnable {
-        @Override
-        public void run() {
-            transmitImpl(mSignal);
-            if (!mHasTransmittedOnce)
-                mHasTransmittedOnce = true;
-
-            if (mWaitingForTransmission) {
-                Log.d(TAG, "Posting new runnable");
-                mHandler.postDelayed(this, getPeriodMillis());
-            }
-        }
+    public synchronized void setSignal(Signal value) { signal = value == null ? null : value.clone(); }
+    public synchronized void transmit() { begin(false, 0); }
+    public synchronized void startTransmitting() { begin(true, 0); }
+    @Override public synchronized void startTransmitting(Signal value) { setSignal(value); begin(true, 0); }
+    @Override public synchronized void transmit(Signal value) { setSignal(value); begin(false, 0); }
+    @Override public synchronized void transmitFor(Signal value, long milliseconds) {
+        setSignal(value); begin(true, milliseconds);
     }
-
+    private void begin(boolean continuous, long milliseconds) {
+        engine.stop();
+        try {
+            if (signal == null) throw new IllegalArgumentException("No signal selected");
+            Signal microseconds = signal.clone().fix(corrector);
+            IrDiagnostics.record("sourceIntroEntries=" + signal.getIntroLength() + " sourceRepeatEntries="
+                    + (signal.getPattern().length - signal.getIntroLength()) + " sourceTotalUs="
+                    + TransmissionPlan.sum(microseconds.getPattern()));
+            TransmissionPlan plan = TransmissionPlan.fromMicroseconds(microseconds);
+            engine.start(plan, continuous, milliseconds);
+        } catch (RuntimeException e) { IrDiagnostics.record("ERROR " + e.getMessage()); }
+    }
+    public void stopTransmitting(boolean ignored) { engine.stop(); }
+    public boolean hasTransmittedOnce() { return engine.hasSent(); }
+    public void pause() { engine.stop(); }
 }

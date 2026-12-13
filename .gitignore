@@ -4,3 +4,7 @@ app/build
 .idea
 local.properties
 app-release.apk
+.signing/
+libraries/androidlib/build/
+artifacts/
+*.hprof

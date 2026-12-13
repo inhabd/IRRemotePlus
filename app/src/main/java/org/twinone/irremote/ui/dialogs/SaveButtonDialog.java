@@ -22,6 +22,12 @@ public class SaveButtonDialog extends DefaultDialogFragment implements TextWatch
     private Button mButton;
     private ButtonView mButtonView;
     private EditText mButtonText;
+    private Transmitter previewTransmitter;
+
+    @Override public void onDismiss(android.content.DialogInterface dialog) {
+        if (previewTransmitter != null) previewTransmitter.pause();
+        super.onDismiss(dialog);
+    }
 //    private OnSaveButton mListener;
 
     public static SaveButtonDialog newInstance(Button button) {
@@ -65,6 +71,7 @@ public class SaveButtonDialog extends DefaultDialogFragment implements TextWatch
         mButtonView.setButton(mButton);
 
         Transmitter transmitter = getProvider().getTransmitter();
+        previewTransmitter = transmitter;
         if (transmitter != null)
             mButtonView.setOnTouchListener(new TransmitOnTouchListener(
                     transmitter));

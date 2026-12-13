@@ -1,128 +1,61 @@
+/* IR Remote Plus additions, GPL-3.0-or-later. */
 package org.twinone.irremote.components;
 
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
-import android.view.MotionEvent.PointerCoords;
 import android.view.View;
-import android.view.View.OnTouchListener;
 import android.view.ViewConfiguration;
-
-import org.twinone.irremote.ir.Signal;
+import android.widget.Toast;
 import org.twinone.irremote.ir.io.Transmitter;
+import org.twinone.irremote.ir.io.IrDiagnostics;
 import org.twinone.irremote.ui.ButtonView;
 
-public class TransmitOnTouchListener implements OnTouchListener {
+public class TransmitOnTouchListener implements View.OnTouchListener {
+    private final Transmitter transmitter;
+    private View active;
+    private int pointer = -1;
+    private boolean haptic;
+    public TransmitOnTouchListener(Transmitter t) { transmitter = t; }
+    public void setHapticFeedbackEnabled(boolean enabled) { haptic = enabled; }
+    public boolean isHapticFeedbackEnabled() { return haptic; }
 
-    private static final int DETECT_LONGPRESS_DELAY = 250; // ms
-    private final Transmitter mTransmitter;
-    private final PointerCoords mCoords = new PointerCoords();
-    private final Runnable mDelayedRunnable = new MyDelayedRunnable();
-    private boolean mFingerDown;
-    private float mFingerDownX;
-    private float mFingerDownY;
-    private int mFingerDownId;
-    private View mView;
-    private boolean mHapticFeedbackEnabled;
-
-    public TransmitOnTouchListener(Transmitter t) {
-        if (t == null)
-            throw new NullPointerException("Transmitter cannot be null");
-        mTransmitter = t;
-    }
-
-    public boolean onTouch(final View v, MotionEvent event) {
-        return v instanceof ButtonView && onTouch((ButtonView) v, event);
-    }
-
-    boolean onTouch(final ButtonView v, MotionEvent event) {
-        switch (event.getAction()) {
-            case MotionEvent.ACTION_DOWN:
-
-                if (!mFingerDown) {
-                    mFingerDown = true;
-                    mFingerDownX = event.getX();
-                    mFingerDownY = event.getY();
-                    mFingerDownId = event.getPointerId(0);
-
-                    final Signal s = v.getButton().getSignal();
-                    mTransmitter.setSignal(s);
-                    mView = v;
-                    v.removeCallbacks(mDelayedRunnable);
-                    v.postDelayed(mDelayedRunnable, DETECT_LONGPRESS_DELAY);
-                    return false;
-                }
-
-                break;
-
-            case MotionEvent.ACTION_MOVE:
-
-                event.getPointerCoords(0, mCoords);
-                final int x = (int) mCoords.x;
-                final int y = (int) mCoords.y;
-
-                // Be lenient about moving outside of buttons
-                int slop = ViewConfiguration.get(v.getContext())
-                        .getScaledTouchSlop();
-                if ((x < 0 - slop) || (x >= v.getWidth() + slop) || (y < 0 - slop)
-                        || (y >= v.getHeight() + slop)) {
-                    // Outside button
-                    mTransmitter.stopTransmitting(false);
-                    v.removeCallbacks(mDelayedRunnable);
-                    if (v.isPressed()) {
-                        v.setPressed(false);
-                    }
-                    mFingerDown = false;
-                    return false;
-                }
-                break;
-            case MotionEvent.ACTION_CANCEL:
-            case MotionEvent.ACTION_UP:
-
-                if (mFingerDown && mFingerDownId == event.getPointerId(0)) {
-                    boolean atLeastOnce = event.getAction() == MotionEvent.ACTION_UP;
-                    if (event.getX() == mFingerDownX
-                            && event.getY() == mFingerDownY) {
-                        atLeastOnce = true;
-                    }
-                    v.performClick();
-
-                    final boolean once = atLeastOnce;
-                    if (once && !mTransmitter.hasTransmittedOnce()) {
-                        vibrateShort(v);
-                    }
-                    mTransmitter.stopTransmitting(once);
-                    mFingerDown = false;
-                }
-
-                return false;
+    public boolean onTouch(View view, MotionEvent event) {
+        if (!(view instanceof ButtonView) || transmitter == null) return false;
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            cancel();
+            active = view; pointer = event.getPointerId(0); view.setPressed(true);
+            try { transmitter.startTransmitting(((ButtonView) view).getButton().getSignal()); }
+            catch (RuntimeException e) {
+                IrDiagnostics.record("ERROR " + e.getMessage());
+                Toast.makeText(view.getContext(), "Invalid IR code; see diagnostics", Toast.LENGTH_SHORT).show();
+                cancel(); return true;
+            }
+            if (haptic) view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            view.getParent().requestDisallowInterceptTouchEvent(true);
+        } else if (view == active) {
+            int index = event.findPointerIndex(pointer);
+            if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP
+                    || (action == MotionEvent.ACTION_POINTER_UP && event.getPointerId(event.getActionIndex()) == pointer)) {
+                boolean click = action == MotionEvent.ACTION_UP;
+                cancel();
+                if (click) view.performClick();
+            } else if (action == MotionEvent.ACTION_MOVE) {
+                int slop = ViewConfiguration.get(view.getContext()).getScaledTouchSlop();
+                if (index < 0 || event.getX(index) < -slop || event.getY(index) < -slop
+                        || event.getX(index) > view.getWidth() + slop || event.getY(index) > view.getHeight() + slop)
+                    cancel();
+            }
         }
         return true;
     }
 
-    public boolean isHapticFeedbackEnabled() {
-        return mHapticFeedbackEnabled;
-    }
-
-    public void setHapticFeedbackEnabled(boolean enabled) {
-        mHapticFeedbackEnabled = enabled;
-    }
-
-    private void vibrateShort(View v) {
-        if (mHapticFeedbackEnabled) {
-            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+    public void cancel() {
+        if (active != null) {
+            transmitter.stopTransmitting(false);
+            active.setPressed(false);
+            if (active.getParent() != null) active.getParent().requestDisallowInterceptTouchEvent(false);
         }
-    }
-
-    private class MyDelayedRunnable implements Runnable {
-
-        @Override
-        public void run() {
-            if (mFingerDown) {
-                mTransmitter.startTransmitting();
-                vibrateShort(mView);
-                // Don't scroll...
-                mView.getParent().requestDisallowInterceptTouchEvent(true);
-            }
-        }
+        active = null; pointer = -1;
     }
 }

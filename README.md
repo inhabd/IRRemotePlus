@@ -1,4 +1,18 @@
-# IRRemote
+# IR Remote Plus
+
+Local derivative of Divested-Mobile/IRRemote for protocol-aware IR holds,
+Pronto intro/repeat support, timed LG Quick Access shortcuts, physical keyboard
+bindings and local diagnostics. Application ID: `org.inhabd.irremote.plus`.
+
+**Unihertz Titan 2 Elite / Android 17 / LG OLED55BXPUA compatibility is untested.**
+An installable APK and simulated/software checks do not establish hardware support.
+GPLv3-or-later; offline operation; no telemetry or INTERNET permission.
+
+* [Changes, usage, build instructions and long-burst diagnosis](docs/IR-REMOTE-PLUS.md)
+* [Hardware test procedure and untested results](docs/HARDWARE-TESTS.md)
+* [Software test results](docs/TEST-RESULTS.md)
+
+## Upstream IRRemote
 
 IRRemote is a free android app that allows you to use your phone's built in IR transmitter to control your TV, cable box, blu ray, etc
 

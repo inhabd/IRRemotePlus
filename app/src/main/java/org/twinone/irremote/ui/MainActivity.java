@@ -44,6 +44,20 @@ public class MainActivity extends ToolbarActivity implements OnRemoteRenamedList
     private static final int EXPORT_REMOTE_REQUEST_CODE = 0xCDE1;
     private static final int IMPORT_REMOTE_REQUEST_CODE = 0xCDE2;
     private MainNavFragment mNavFragment;
+    private org.twinone.irremote.components.PlusKeyboard plusKeyboard;
+
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        if (plusKeyboard == null) plusKeyboard = new org.twinone.irremote.components.PlusKeyboard(this);
+        if (mNavFragment != null && !mNavFragment.isOpen()
+                && plusKeyboard.dispatch(event, getRemoteName())) return true;
+        return super.dispatchKeyEvent(event);
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (!focused && plusKeyboard != null) plusKeyboard.cancel();
+        if (!focused) { Transmitter t = Transmitter.getInstance(this); if (t != null) t.pause(); }
+    }
 
     private FloatingActionButton mAddRemoteButton;
 
@@ -144,7 +158,7 @@ public class MainActivity extends ToolbarActivity implements OnRemoteRenamedList
         }
 
         boolean available = Transmitter.isTransmitterAvailable(this);
-        sp.edit().putBoolean(key, true).apply();
+        sp.edit().putBoolean(key, available).apply();
         return available;
     }
 
@@ -169,7 +183,8 @@ public class MainActivity extends ToolbarActivity implements OnRemoteRenamedList
     private void startImportRemote() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("text/plain");
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"text/plain", "application/json", "application/octet-stream"});
         startActivityForResult(intent, IMPORT_REMOTE_REQUEST_CODE);
     }
 
@@ -283,7 +298,11 @@ public class MainActivity extends ToolbarActivity implements OnRemoteRenamedList
     public boolean onOptionsItemSelected(MenuItem item) {
         final int itemId = item.getItemId();
 
-        if (itemId == R.id.menu_action_edit) {
+        if (itemId == R.id.menu_plus) {
+            Intent plus = new Intent(this, PlusActivity.class);
+            plus.putExtra("remote", getRemoteName());
+            startActivity(plus);
+        } else if (itemId == R.id.menu_action_edit) {
             EditRemoteActivity.show(this, getRemoteName());
         } else if (itemId == R.id.menu_action_export) {
             startExportRemote();

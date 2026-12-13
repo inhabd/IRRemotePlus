@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <string name="app_name">Mando IR</string>
+    <string name="app_name">IR Remote Plus</string>
 
     <string name="db_menu_search_tit">Buscar</string>
     <string name="db_menu_refresh">Actualizar</string>

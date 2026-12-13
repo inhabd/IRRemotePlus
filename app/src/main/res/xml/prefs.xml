@@ -39,11 +39,8 @@
         android:title="@string/pref_tit_light" />
         -->
 
-    <org.twinone.irremote.ui.DelaySliderDialog
-        android:defaultValue="@integer/pref_def_delay"
-        android:key="@string/pref_key_delay"
-        android:summary="@string/pref_desc_delay"
-        android:title="@string/pref_tit_delay" />
+    <Preference android:title="Protocol repeat timing"
+        android:summary="NEC repeats every 108 ms. Pronto repeat sections use their encoded cadence. Configure Quick Access duration in IR Remote Plus." />
 
     <CheckBoxPreference
         android:defaultValue="@bool/pref_def_fix"

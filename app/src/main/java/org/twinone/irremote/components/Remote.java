@@ -49,7 +49,7 @@ public class Remote implements Serializable {
     private static final String BUTTON_EXTENSION = ".button";
     private static final String BUTTON_PREFIX = "b_";
     private static final String OPTIONS_FILE = "remote.options";
-    private static final String FILE_PROVIDER_AUTHORITY = "org.twinone.irremote.fileprovider";
+    private static final String FILE_PROVIDER_AUTHORITY = org.twinone.irremote.BuildConfig.APPLICATION_ID + ".fileprovider";
 
     public final List<Button> buttons;
     public String name;
@@ -68,6 +68,7 @@ public class Remote implements Serializable {
         final Gson gson = new Gson();
         File optfile = new File(getRemoteDir(context), OPTIONS_FILE);
         details = gson.fromJson(FileUtils.read(optfile), Details.class);
+        if (details == null) details = new Details();
         for (final File file : getRemoteDir(context, remoteName).listFiles()) {
             if (file.getName().endsWith(BUTTON_EXTENSION)) {
                 Button button = gson.fromJson(FileUtils.read(file), Button.class);

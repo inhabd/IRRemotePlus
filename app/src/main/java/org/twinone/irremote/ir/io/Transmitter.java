@@ -1,9 +1,6 @@
 package org.twinone.irremote.ir.io;
 
 import android.content.Context;
-import android.os.Handler;
-import android.os.Looper;
-import android.os.Message;
 import android.util.Log;
 
 import org.twinone.irremote.Constants;
@@ -14,20 +11,16 @@ import org.twinone.irremote.ui.SettingsActivity;
 
 public abstract class Transmitter {
     private final Context mContext;
-    Handler mHandler;
     /**
      * Time between the end of a transmission and the start of the next one
      */
     private int mPeriodMillis = 200;
     private OnTransmitListener mListener;
-    private boolean mTransmitting;
-    LooperThread mThread;
+    private volatile boolean mTransmitting;
 
     protected Transmitter(Context context) {
         mContext = context;
 
-        mThread = new LooperThread();
-        mThread.start();
         setPeriodMillisFromPrefs();
     }
 
@@ -39,7 +32,7 @@ public abstract class Transmitter {
     public static Transmitter getInstance(Context c) {
         Transmitter res = null;
         try {
-            res = new KitKatTransmitter(c);
+            res = KitKatTransmitter.shared(c);
             Log.d("Transmitter", "Using KitKatTransmitter");
             return res;
         } catch (ComponentNotAvailableException ignored) {
@@ -93,6 +86,8 @@ public abstract class Transmitter {
         setSignal(signal);
         transmit();
     }
+
+    public void transmitFor(Signal signal, long milliseconds) { startTransmitting(signal); }
 
     /**
      * Stop transmitting a repeating signal started by
@@ -157,24 +152,6 @@ public abstract class Transmitter {
         public void onBeforeTransmit();
 
         public void onAfterTransmit();
-    }
-
-    private class LooperThread extends Thread {
-
-        public void run() {
-            Looper.prepare();
-
-            mHandler = new Handler(new Handler.Callback() {
-
-                @Override
-                public boolean handleMessage(Message msg) {
-
-                    return false;
-                }
-            });
-
-            Looper.loop();
-        }
     }
 
 }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <string name="app_name">Telecomando</string>
+    <string name="app_name">IR Remote Plus</string>
 
     <string name="db_menu_search_tit">Cerca</string>
     <string name="db_menu_refresh">Ricarica</string>

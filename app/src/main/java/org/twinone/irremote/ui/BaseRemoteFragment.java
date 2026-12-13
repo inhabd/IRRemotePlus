@@ -135,6 +135,11 @@ public abstract class BaseRemoteFragment extends Fragment {
         mRemoteView.setGravity(Gravity.CENTER_HORIZONTAL);
     }
 
+    @Override public void onPause() {
+        if (mTransmitter != null) mTransmitter.pause();
+        super.onPause();
+    }
+
     Transmitter getTransmitter() {
         return mTransmitter;
     }
