@@ -13,6 +13,7 @@ GPLv3-or-later; offline operation; no telemetry or INTERNET permission.
 * [Software test results](docs/TEST-RESULTS.md)
 * [1.8.1 carrier rejection fix](docs/CARRIER-FIX-1.8.1.md) and [validation](docs/TEST-RESULTS-1.8.1.md)
 * [1.9.0 joystick navigation](docs/JOYSTICK-1.9.0.md) and [validation](docs/TEST-RESULTS-1.9.0.md)
+* [1.9.1 mapping, edge taps and navigation cluster](docs/NAVIGATION-1.9.1.md) and [validation](docs/TEST-RESULTS-1.9.1.md)
 
 ## Upstream IRRemote
 

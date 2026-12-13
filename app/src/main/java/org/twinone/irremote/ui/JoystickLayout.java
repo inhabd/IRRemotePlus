@@ -8,7 +8,7 @@ import org.twinone.irremote.components.Remote;
 /** Replace the navigation region only when it does not cover another control. */
 public final class JoystickLayout {
     private JoystickLayout() { }
-    public static boolean replace(Remote remote, RemoteView view, Button[] bindings, JoystickView joystick) {
+    public static boolean replace(Remote remote, RemoteView view, Button[] bindings, View joystick) {
         RectF bounds=null;
         java.util.HashSet<Integer> uids=new java.util.HashSet<>();
         for (Button b : bindings) {

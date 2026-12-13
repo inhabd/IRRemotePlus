@@ -94,7 +94,7 @@ public class KitKatTransmitter extends Transmitter {
             engine.start(plan, continuous, milliseconds);
         } catch (RuntimeException e) { IrDiagnostics.record("ERROR " + e.getMessage()); }
     }
-    public void stopTransmitting(boolean ignored) { engine.stop(); }
+    public void stopTransmitting(boolean atLeastOnce) { if (atLeastOnce) engine.finishTap(); else engine.stop(); }
     public boolean hasTransmittedOnce() { return engine.hasSent(); }
     public void pause() { engine.stop(); }
 }

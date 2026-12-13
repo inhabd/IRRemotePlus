@@ -53,6 +53,37 @@ public class JoystickLayoutTest {
         JoystickBindings.bind(a,r.name,0,6); assertEquals(6,JoystickBindings.resolve(a,r)[0].uid);
         JoystickBindings.bind(a,r.name,0,0); assertEquals(1,JoystickBindings.resolve(a,r)[0].uid);
     }
+    @Test public void clearLabelsOverrideConflictingNumericIdsForEveryDirectionAndOk() {
+        Activity a=Robolectric.buildActivity(Activity.class).setup().get(); Remote r=new Remote(); r.name="Conflicting IDs";
+        String[] labels={"DOWN","RIGHT","OK","UP","LEFT"};
+        for (int i=0;i<5;i++) { Button b=new Button(JoystickBindings.IDS[i],labels[i]); b.uid=i+1; r.buttons.add(b); }
+        Button[] mapping=JoystickBindings.resolve(a,r);
+        for (int i=0;i<5;i++) assertEquals(JoystickBindings.NAMES[i].toUpperCase(java.util.Locale.ROOT),mapping[i].text);
+    }
+    @Test public void explicitManualMappingStillOverridesVisibleLabel() {
+        Activity a=Robolectric.buildActivity(Activity.class).setup().get(); Remote r=remote();
+        JoystickBindings.bind(a,r.name,0,2); assertEquals("DOWN",JoystickBindings.resolve(a,r)[0].text);
+    }
+    @Test public void normalizedLabelsAndAuxiliaryActionsResolve() {
+        Activity a=Robolectric.buildActivity(Activity.class).setup().get(); Remote r=new Remote(); r.name="Auxiliary";
+        String[] labels={"dpad_up","d-pad down","left","right","select","return","home","settings","source"};
+        for (int i=0;i<labels.length;i++) { Button b=new Button(labels[i]); b.uid=i+1; r.buttons.add(b); }
+        Button[] mapping=JoystickBindings.resolveActions(a,r);
+        for (int i=0;i<labels.length;i++) assertEquals(i+1,mapping[i].uid);
+    }
+    @Test public void unrelatedLabelledCommandsCannotBecomeNavigationThroughIds() {
+        Activity a=Robolectric.buildActivity(Activity.class).setup().get(); Remote r=new Remote(); r.name="ID collisions";
+        int[] ids={Button.ID_NAV_UP,Button.ID_MENU,Button.ID_SRC}; String[] labels={"POWER","PLEX","MUTE"};
+        for (int i=0;i<3;i++) { Button b=new Button(ids[i],labels[i]); b.uid=i+1; r.buttons.add(b); }
+        Button[] mapping=JoystickBindings.resolveActions(a,r);
+        assertNull(mapping[0]); assertNull(mapping[7]); assertNull(mapping[8]);
+    }
+    @Test public void unlabelledStandardNavigationIdsStillResolve() {
+        Activity a=Robolectric.buildActivity(Activity.class).setup().get(); Remote r=new Remote(); r.name="Icon controls";
+        for (int i=0;i<JoystickBindings.IDS.length;i++) { Button b=new Button(JoystickBindings.IDS[i]); b.uid=i+1; r.buttons.add(b); }
+        Button[] mapping=JoystickBindings.resolveActions(a,r);
+        for (int i=0;i<mapping.length;i++) assertEquals(i+1,mapping[i].uid);
+    }
     @Test public void missingBindingLeavesExistingNavigationVisible() {
         Activity a=Robolectric.buildActivity(Activity.class).setup().get(); Remote r=remote(); RemoteView view=new RemoteView(a,r);
         Button[] mapping=JoystickBindings.resolve(a,r); mapping[4]=null;

@@ -23,31 +23,44 @@ public class DefaultRemoteFragment extends BaseRemoteFragment {
         int mode=org.twinone.irremote.components.JoystickBindings.mode(getActivity(),mRemote.name);
         if (mode==0) return original;
         org.twinone.irremote.components.Button[] bindings=org.twinone.irremote.components.JoystickBindings.resolve(getActivity(),mRemote);
+        org.twinone.irremote.components.Button[] actions=org.twinone.irremote.components.JoystickBindings.resolveActions(getActivity(),mRemote);
+        StringBuilder mapping=new StringBuilder();
+        for (int i=0;i<actions.length;i++) {
+            if (i>0) mapping.append("; ");
+            mapping.append(org.twinone.irremote.components.JoystickBindings.NAMES[i]).append('=');
+            if (actions[i]==null) mapping.append("unmapped");
+            else mapping.append(actions[i].text).append(" (uid ").append(actions[i].uid).append(')');
+        }
+        org.twinone.irremote.ir.io.IrDiagnostics.environment("navigationBindings",mapping.toString());
         boolean[] available=new boolean[5];
         for (int i=0;i<5;i++) available[i]=bindings[i]!=null;
         boolean haptic=SettingsActivity.getPreferences(getActivity()).getBoolean(getString(R.string.pref_key_vibrate),true);
         joystick=new JoystickView(getActivity(),available,haptic,new JoystickView.Listener() {
-            public void start(int direction) { send(bindings[direction],true); }
+            public void start(int direction) { send(bindings[direction],true,org.twinone.irremote.components.JoystickBindings.NAMES[direction]); }
             public void stop() { if (getTransmitter()!=null) getTransmitter().stopTransmitting(false); }
-            public void confirm() { send(bindings[4],false); }
+            public void release(int direction) { if (getTransmitter()!=null) getTransmitter().stopTransmitting(true); }
+            public void confirm() { send(bindings[4],false,"OK"); }
         });
-        if (mode==2 && JoystickLayout.replace(mRemote,mRemoteView,bindings,joystick)) return original;
+        NavigationCluster cluster=new NavigationCluster(getActivity(),joystick,actions,index->send(actions[index],false,
+                org.twinone.irremote.components.JoystickBindings.NAMES[index]));
+        if (mode==2 && JoystickLayout.replace(mRemote,mRemoteView,bindings,cluster)) return original;
         // Alongside mode or a replacement region that would obscure other buttons.
-        mScroll.removeView(mRemoteView);
         android.widget.LinearLayout column=new android.widget.LinearLayout(getActivity());
         column.setOrientation(android.widget.LinearLayout.VERTICAL);
-        int size=(int)(240*getResources().getDisplayMetrics().density);
-        android.widget.LinearLayout.LayoutParams pad=new android.widget.LinearLayout.LayoutParams(size,size);
+        float density=getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout.LayoutParams pad=new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT,(int)(264*density));
         pad.gravity=android.view.Gravity.CENTER_HORIZONTAL;
-        column.addView(joystick,pad); column.addView(mRemoteView);
-        mScroll.addView(column);
+        column.addView(cluster,pad);
+        column.addView(mScroll,new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT,0,1));
         if (mode==2) android.widget.Toast.makeText(getActivity(),"Joystick shown above the layout: navigation overlaps other controls or needs mapping.",android.widget.Toast.LENGTH_LONG).show();
-        return original;
+        return column;
     }
 
-    private void send(org.twinone.irremote.components.Button button, boolean hold) {
+    private void send(org.twinone.irremote.components.Button button, boolean hold, String action) {
         if (button==null || getTransmitter()==null) return;
         try {
+            org.twinone.irremote.ir.io.IrDiagnostics.record("navigation action=" + action + " mode=" + (hold ? "hold" : "single")
+                    + " button=" + button.text + " uid=" + button.uid + " id=" + button.id);
             if (mTransmitOnTouchListener!=null) mTransmitOnTouchListener.cancel();
             if (hold) getTransmitter().startTransmitting(button.getSignal());
             else getTransmitter().transmit(button.getSignal());

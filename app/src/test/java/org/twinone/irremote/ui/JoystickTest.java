@@ -15,6 +15,7 @@ import static org.junit.Assert.*;
 public class JoystickTest {
     static class Fixture implements JoystickView.Listener {
         ArrayList<Integer> directions=new ArrayList<>(); int stops, confirms;
+        ArrayList<Integer> releases=new ArrayList<>();
         JoystickView pad;
         Fixture() { this(new boolean[]{true,true,true,true,true}); }
         Fixture(boolean[] enabled) {
@@ -24,6 +25,7 @@ public class JoystickTest {
         }
         public void start(int direction) { directions.add(direction); }
         public void stop() { stops++; }
+        public void release(int direction) { releases.add(direction); stops++; }
         public void confirm() { confirms++; }
         void touch(int action,float x,float y) {
             MotionEvent event=MotionEvent.obtain(0,1,action,x,y,0);
@@ -33,6 +35,26 @@ public class JoystickTest {
     @Test public void centerTapSendsOneOkWithoutStartingDirections() {
         Fixture f=new Fixture(); f.touch(0,150,150); f.touch(1,150,150);
         assertEquals(1,f.confirms); assertEquals(0,f.stops); assertTrue(f.directions.isEmpty());
+    }
+    @Test public void allFourOuterEdgesAreSingleStepTapTargets() {
+        int[][] coordinates={{150,0},{150,300},{0,150},{300,150}};
+        for (int i=0;i<4;i++) {
+            Fixture f=new Fixture(); f.touch(0,coordinates[i][0],coordinates[i][1]); f.touch(1,coordinates[i][0],coordinates[i][1]);
+            assertEquals(java.util.Arrays.asList(i),f.directions); assertEquals(java.util.Arrays.asList(i),f.releases);
+            assertEquals(0,f.confirms);
+        }
+    }
+    @Test public void batchedDragExcursionCannotBecomeOk() {
+        Fixture f=new Fixture(); f.touch(0,150,150);
+        MotionEvent move=MotionEvent.obtain(0,10,MotionEvent.ACTION_MOVE,35,150,0);
+        move.addBatch(20,150,150,1,1,0);
+        assertTrue(f.pad.dispatchTouchEvent(move)); move.recycle(); f.touch(1,150,150);
+        assertEquals(0,f.confirms);
+    }
+    @Test public void fastCenterToEdgeGestureWithoutMoveEventSendsDirectionNotOk() {
+        Fixture f=new Fixture(); f.touch(0,150,150); f.touch(1,35,150);
+        assertEquals(java.util.Arrays.asList(2),f.directions); assertEquals(java.util.Arrays.asList(2),f.releases);
+        assertEquals(0,f.confirms);
     }
     @Test public void holdChangesDirectionWithoutRestartingForEveryMove() {
         Fixture f=new Fixture(); f.touch(0,150,150); f.touch(2,150,35); f.touch(2,150,35);

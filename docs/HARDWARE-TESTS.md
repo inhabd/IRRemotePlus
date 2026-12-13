@@ -26,6 +26,7 @@ successful on-device control after that fix is still pending.
 | Serialization | Rapid alternate keys/touches; no overlapping HAL sends; no stale queued command | Not run |
 | Physical keyboard | Capture each desired Titan key; bind normal and Quick Access actions; auto-repeat, release, focus loss; no extra tap | Not run |
 | Joystick (1.9.0) | Enable alongside/replacement; map imported commands; hold/switch/release, neutral dead zone, center OK, focus loss; verify TV response | Not run |
+| Joystick follow-up | User reported intermittent wrong directions and unwanted OK in 1.9.0. Verify 1.9.1 label-first mapping, edge taps, held scrolling, center-only OK and surrounding Back/Home/Menu/Input controls | 1.9.1 retest pending; no measured trace available |
 | Plex 1 | Register on TV, launch 5 times with configured duration, note minimum reliable duration | Not run |
 | Netflix 2 | Same procedure | Not run |
 | Disney+ 3 | Same procedure | Not run |

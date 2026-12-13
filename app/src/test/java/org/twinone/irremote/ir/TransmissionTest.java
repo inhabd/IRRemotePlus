@@ -68,6 +68,26 @@ public class TransmissionTest {
         Fake f = new Fake(); TransmissionEngine e = new TransmissionEngine(f);
         e.start(lg(), true, 0); e.stop(); f.drain(); assertEquals(0, f.frames.size());
     }
+    @Test public void normalTapReleasePreservesExactlyOneQueuedIntro() throws Exception {
+        Fake f=new Fake(); TransmissionEngine e=new TransmissionEngine(f);
+        e.start(lg(),true,0); e.finishTap(); f.drain(); assertEquals(1,f.frames.size());
+    }
+    @Test public void normalTapReleaseDuringHalDoesNotDuplicateIntro() throws Exception {
+        Fake f=new Fake(); TransmissionEngine e=new TransmissionEngine(f);
+        f.duringSend=e::finishTap; e.start(lg(),true,0); f.drain(); assertEquals(1,f.frames.size());
+    }
+    @Test public void normalTapReleaseAfterIntroCancelsQueuedRepeats() throws Exception {
+        Fake f=new Fake(); TransmissionEngine e=new TransmissionEngine(f);
+        e.start(lg(),true,0); f.next(); e.finishTap(); f.drain(); assertEquals(1,f.frames.size());
+    }
+    @Test public void cancelAfterNormalReleaseStillInvalidatesPendingIntro() throws Exception {
+        Fake f=new Fake(); TransmissionEngine e=new TransmissionEngine(f);
+        e.start(lg(),true,0); e.finishTap(); e.stop(); f.drain(); assertEquals(0,f.frames.size());
+    }
+    @Test public void newCommandSupersedesAnUnsentReleasedTap() throws Exception {
+        Fake f=new Fake(); TransmissionEngine e=new TransmissionEngine(f);
+        e.start(lg(),true,0); e.finishTap(); e.start(lg(),false,0); f.drain(); assertEquals(1,f.frames.size());
+    }
     @Test public void releaseDuringHalCannotResurrectRepeat() throws Exception {
         Fake f = new Fake(); TransmissionEngine e = new TransmissionEngine(f);
         f.duringSend = e::stop; e.start(lg(), true, 0); f.drain(); assertEquals(1, f.frames.size());

@@ -17,6 +17,7 @@ public final class JoystickView extends View {
     public interface Listener {
         void start(int direction);
         void stop();
+        default void release(int direction) { stop(); }
         void confirm();
     }
     private final Listener listener;
@@ -49,19 +50,28 @@ public final class JoystickView extends View {
         }
         paint.setStyle(Paint.Style.FILL); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(r*.28f);
         for (int i=0;i<4;i++) {
+            float bx=x+DX[i]*r, by=y+DY[i]*r;
+            float halfWidth=r*(i<2 ? .34f : .23f), halfHeight=r*(i<2 ? .23f : .34f);
+            arcBounds.set(bx-halfWidth,by-halfHeight,bx+halfWidth,by+halfHeight);
+            paint.setColor(!available[i] ? 0xff2d3941 : direction==i ? 0xff526cdd : 0xff354f60);
+            canvas.drawRoundRect(arcBounds,r*.12f,r*.12f,paint);
             paint.setColor(available[i] ? 0xffe5edf2 : 0xff607078);
             canvas.drawText(ARROWS[i],x+DX[i]*r,y+DY[i]*r-(paint.ascent()+paint.descent())/2,paint);
         }
         paint.setColor(available[4] ? 0xff465fe0 : 0xff45515b);
-        canvas.drawCircle(x+thumbX,y+thumbY,r*.31f,paint);
+        canvas.drawCircle(x,y,r*.31f,paint);
         paint.setColor(0xffffffff); paint.setTextSize(r*.23f);
-        canvas.drawText("OK",x+thumbX,y+thumbY-(paint.ascent()+paint.descent())/2,paint);
+        canvas.drawText("OK",x,y-(paint.ascent()+paint.descent())/2,paint);
+        if (direction>=0) {
+            paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(r*.04f); paint.setColor(0xffb1c0ff);
+            canvas.drawCircle(x+thumbX,y+thumbY,r*.23f,paint); paint.setStyle(Paint.Style.FILL);
+        }
     }
     @Override public boolean onTouchEvent(MotionEvent event) {
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             float dx=event.getX()-getWidth()/2f, dy=event.getY()-getHeight()/2f;
-            if (Math.hypot(dx,dy)>radius()) return false;
+            if (Math.hypot(dx,dy)>radius()*1.10f) return false;
             cancel(); pointer=event.getPointerId(0); centerTap=Math.hypot(dx,dy)<=radius()*.31f;
             if (getParent()!=null) getParent().requestDisallowInterceptTouchEvent(true);
             update(event.getX(),event.getY()); return true;
@@ -69,10 +79,20 @@ public final class JoystickView extends View {
         if (pointer < 0) return false;
         int index=event.findPointerIndex(pointer);
         if (action == MotionEvent.ACTION_CANCEL || index < 0) { cancel(); return true; }
+        // Android may batch a drag away and back into one MotionEvent. Historical
+        // excursions disarm OK without replaying stale directional commands.
+        for (int h=0;h<event.getHistorySize();h++)
+            if (Math.hypot(event.getHistoricalX(index,h)-getWidth()/2f,
+                    event.getHistoricalY(index,h)-getHeight()/2f)>radius()*.31f) centerTap=false;
         if (action == MotionEvent.ACTION_UP || (action == MotionEvent.ACTION_POINTER_UP
                 && event.getPointerId(event.getActionIndex()) == pointer)) {
+            if (action==MotionEvent.ACTION_UP) update(event.getX(index),event.getY(index));
             boolean click=action==MotionEvent.ACTION_UP && centerTap
                     && Math.hypot(event.getX(index)-getWidth()/2f,event.getY(index)-getHeight()/2f)<=radius()*.31f;
+            if (action==MotionEvent.ACTION_UP && direction>=0
+                    && Math.hypot(event.getX(index)-getWidth()/2f,event.getY(index)-getHeight()/2f)<=radius()*1.20f) {
+                int released=direction; direction=-1; listener.release(released);
+            }
             cancel(); if (click) performClick(); return true;
         }
         if (action == MotionEvent.ACTION_MOVE) update(event.getX(index),event.getY(index));
