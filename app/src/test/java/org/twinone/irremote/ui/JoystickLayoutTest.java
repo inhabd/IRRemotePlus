@@ -1,0 +1,79 @@
+package org.twinone.irremote.ui;
+
+import android.app.Activity;
+import android.view.View;
+import android.widget.FrameLayout;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.twinone.irremote.R;
+import org.twinone.irremote.components.Button;
+import org.twinone.irremote.components.Remote;
+import org.twinone.irremote.components.JoystickBindings;
+import static org.junit.Assert.*;
+
+@RunWith(RobolectricTestRunner.class) @Config(sdk=28)
+public class JoystickLayoutTest {
+    static Remote remote() {
+        Remote r=new Remote(); r.name="Test remote"; r.details.w=360; r.details.h=640; r.details.organize=false;
+        int[] xs={120,120,20,220,120,120}, ys={120,320,220,220,220,0};
+        String[] labels={"UP","DOWN","LEFT","RIGHT","OK","POWER"};
+        for (int i=0;i<6;i++) {
+            Button b=new Button(0,labels[i]); b.uid=i+1; b.x=xs[i]; b.y=ys[i]; b.w=b.h=80;
+            b.code="0000 006d 0001 0000 0015 0100"; r.buttons.add(b);
+        }
+        return r;
+    }
+    static JoystickView pad(Activity a) {
+        return new JoystickView(a,new boolean[]{true,true,true,true,true},false,new JoystickView.Listener(){
+            public void start(int d){} public void stop(){} public void confirm(){}
+        });
+    }
+    @Test public void replacementPreservesOriginalJsonAndOtherButtons() {
+        Activity a=Robolectric.buildActivity(Activity.class).setup().get(); Remote r=remote();
+        String json=r.serialize(); RemoteView view=new RemoteView(a,r);
+        assertTrue(JoystickLayout.replace(r,view,JoystickBindings.resolve(a,r),pad(a)));
+        for (int i=1;i<=5;i++) assertEquals(View.INVISIBLE,view.findButtonViewById(i).getVisibility());
+        assertEquals(View.VISIBLE,view.findButtonViewById(6).getVisibility()); assertEquals(json,r.serialize());
+    }
+    @Test public void overlappingNonNavigationControlPreventsReplacement() {
+        Activity a=Robolectric.buildActivity(Activity.class).setup().get(); Remote r=remote(); r.buttons.get(5).y=200;
+        String json=r.serialize(); RemoteView view=new RemoteView(a,r);
+        assertFalse(JoystickLayout.replace(r,view,JoystickBindings.resolve(a,r),pad(a)));
+        for (int i=1;i<=6;i++) assertEquals(View.VISIBLE,view.findButtonViewById(i).getVisibility());
+        assertEquals(json,r.serialize());
+    }
+    @Test public void modesAndExplicitMappingsAreScopedToRemote() {
+        Activity a=Robolectric.buildActivity(Activity.class).setup().get(); Remote r=remote();
+        assertEquals(0,JoystickBindings.mode(a,r.name));
+        JoystickBindings.mode(a,r.name,2); assertEquals(2,JoystickBindings.mode(a,r.name));
+        assertEquals(0,JoystickBindings.mode(a,"Other remote"));
+        JoystickBindings.bind(a,r.name,0,6); assertEquals(6,JoystickBindings.resolve(a,r)[0].uid);
+        JoystickBindings.bind(a,r.name,0,0); assertEquals(1,JoystickBindings.resolve(a,r)[0].uid);
+    }
+    @Test public void missingBindingLeavesExistingNavigationVisible() {
+        Activity a=Robolectric.buildActivity(Activity.class).setup().get(); Remote r=remote(); RemoteView view=new RemoteView(a,r);
+        Button[] mapping=JoystickBindings.resolve(a,r); mapping[4]=null;
+        assertFalse(JoystickLayout.replace(r,view,mapping,pad(a))); assertEquals(View.VISIBLE,view.findButtonViewById(1).getVisibility());
+    }
+    @Test public void allThreeFragmentModesKeepImportedRemoteData() {
+        for (int mode=0;mode<3;mode++) {
+            Activity a=Robolectric.buildActivity(Activity.class).setup().get(); a.setTheme(R.style.AppTheme);
+            FrameLayout host=new FrameLayout(a); host.setId(R.id.container); a.setContentView(host);
+            Remote r=remote(); String json=r.serialize(); JoystickBindings.mode(a,r.name,mode);
+            DefaultRemoteFragment f=new DefaultRemoteFragment(); f.prepareForRemote(r);
+            a.getFragmentManager().beginTransaction().add(R.id.container,f).commit(); a.getFragmentManager().executePendingTransactions();
+            assertNotNull(f.getView()); assertEquals(mode==0 ? 0 : 1,countPads(f.getView()));
+            assertEquals(json,r.serialize());
+            a.getFragmentManager().beginTransaction().remove(f).commit(); a.getFragmentManager().executePendingTransactions();
+        }
+    }
+    static int countPads(View v) {
+        int count=v instanceof JoystickView ? 1 : 0;
+        if (v instanceof android.view.ViewGroup) for (int i=0;i<((android.view.ViewGroup)v).getChildCount();i++)
+            count+=countPads(((android.view.ViewGroup)v).getChildAt(i));
+        return count;
+    }
+}

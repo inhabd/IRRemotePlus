@@ -45,6 +45,7 @@ public class PlusActivity extends ToolbarActivity {
             button("Configure " + PlusShortcuts.NAMES[i] + " digit and duration", () -> configure(slot));
         }
         button("STOP transmission", this::stop);
+        button("Joystick button mapping", this::joystickMapping);
         button("Bind a physical key", this::captureKey);
         button("Clear keyboard bindings for this remote", () -> {
             android.content.SharedPreferences p = PlusShortcuts.prefs(this);
@@ -85,6 +86,23 @@ public class PlusActivity extends ToolbarActivity {
         })); dialog.show();
     }
     private void captureKey() { stop(); capture = true; toast("Press the physical key to bind; Back cancels"); }
+    private void joystickMapping() {
+        stop();
+        if (remote==null) { toast("Select an imported remote first"); return; }
+        new AlertDialog.Builder(this).setTitle("Map joystick direction")
+                .setItems(org.twinone.irremote.components.JoystickBindings.NAMES,(dialog,direction)->{
+                    Remote selected=Remote.load(this,remote);
+                    ArrayList<String> labels=new ArrayList<>(); labels.add("Automatic (button ID or label)");
+                    for (org.twinone.irremote.components.Button b:selected.buttons)
+                        labels.add("Button uid " + b.uid + ": " + (b.text==null ? "ID " + b.id : b.text));
+                    new AlertDialog.Builder(this).setTitle(org.twinone.irremote.components.JoystickBindings.NAMES[direction])
+                            .setItems(labels.toArray(new String[0]),(d,which)->{
+                                org.twinone.irremote.components.JoystickBindings.bind(this,remote,direction,
+                                        which==0 ? 0 : selected.buttons.get(which-1).uid);
+                                toast("Joystick mapping saved");
+                            }).setNegativeButton("Cancel",null).show();
+                }).setNegativeButton("Cancel",null).show();
+    }
     private void chooseTarget(int code) {
         ArrayList<String> labels = new ArrayList<>(); ArrayList<Integer> targets = new ArrayList<>();
         labels.add("Unbind"); targets.add(0);

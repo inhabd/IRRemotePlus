@@ -298,7 +298,15 @@ public class MainActivity extends ToolbarActivity implements OnRemoteRenamedList
     public boolean onOptionsItemSelected(MenuItem item) {
         final int itemId = item.getItemId();
 
-        if (itemId == R.id.menu_plus) {
+        if (itemId == R.id.menu_navigation) {
+            final String name=getRemoteName();
+            new AlertDialog.Builder(this).setTitle("Navigation controls")
+                    .setSingleChoiceItems(org.twinone.irremote.components.JoystickBindings.MODES,
+                            org.twinone.irremote.components.JoystickBindings.mode(this,name),(dialog,which)->{
+                                org.twinone.irremote.components.JoystickBindings.mode(this,name,which);
+                                dialog.dismiss(); setRemote(name);
+                            }).setNegativeButton("Cancel",null).show();
+        } else if (itemId == R.id.menu_plus) {
             Intent plus = new Intent(this, PlusActivity.class);
             plus.putExtra("remote", getRemoteName());
             startActivity(plus);

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    android:versionCode="1801"
-    android:versionName="1.8.1-plus">
+    android:versionCode="1900"
+    android:versionName="1.9.0-plus">
 
     <uses-feature
         android:name="android.hardware.consumerir"

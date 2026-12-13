@@ -1,0 +1,120 @@
+/* IR Remote Plus additions, GPL-3.0-or-later. */
+package org.twinone.irremote.ui;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.HapticFeedbackConstants;
+
+/** Four-way navigation, a neutral dead zone and an intentional center tap for OK. */
+@android.annotation.SuppressLint("ViewConstructor") // Programmatic view: bindings and listener are required.
+public final class JoystickView extends View {
+    private static final float[] ANGLES={225,45,135,315}, DX={0,0,-.72f,.72f}, DY={-.72f,.72f,0,0};
+    private static final String[] ARROWS={"↑","↓","←","→"};
+    public interface Listener {
+        void start(int direction);
+        void stop();
+        void confirm();
+    }
+    private final Listener listener;
+    private final boolean[] available;
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF arcBounds=new RectF();
+    private int pointer = -1, direction = -1;
+    private boolean centerTap, haptic;
+    private float thumbX, thumbY;
+    public JoystickView(Context context, boolean[] available, boolean haptic, Listener listener) {
+        super(context); this.available = available.clone(); this.listener = listener; this.haptic = haptic;
+        setClickable(true); setFocusable(true);
+        setContentDescription("Navigation joystick. Drag and hold a direction; release to stop. Tap the center for OK.");
+    }
+    private float radius() { return Math.min(getWidth(), getHeight()) * .46f; }
+    @Override protected void onMeasure(int width, int height) {
+        int size = (int)(240 * getResources().getDisplayMetrics().density);
+        setMeasuredDimension(resolveSize(size, width), resolveSize(size, height));
+    }
+    @Override protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        float x = getWidth()/2f, y = getHeight()/2f, r = radius();
+        paint.setStyle(Paint.Style.FILL); paint.setColor(0xff253640); canvas.drawCircle(x,y,r,paint);
+        paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(r*.025f); paint.setColor(0xff63808e);
+        canvas.drawCircle(x,y,r,paint);
+        if (direction >= 0) {
+            paint.setStrokeWidth(r*.14f); paint.setColor(0xff819dff);
+            arcBounds.set(x-r*.87f,y-r*.87f,x+r*.87f,y+r*.87f);
+            canvas.drawArc(arcBounds,ANGLES[direction],90,false,paint);
+        }
+        paint.setStyle(Paint.Style.FILL); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(r*.28f);
+        for (int i=0;i<4;i++) {
+            paint.setColor(available[i] ? 0xffe5edf2 : 0xff607078);
+            canvas.drawText(ARROWS[i],x+DX[i]*r,y+DY[i]*r-(paint.ascent()+paint.descent())/2,paint);
+        }
+        paint.setColor(available[4] ? 0xff465fe0 : 0xff45515b);
+        canvas.drawCircle(x+thumbX,y+thumbY,r*.31f,paint);
+        paint.setColor(0xffffffff); paint.setTextSize(r*.23f);
+        canvas.drawText("OK",x+thumbX,y+thumbY-(paint.ascent()+paint.descent())/2,paint);
+    }
+    @Override public boolean onTouchEvent(MotionEvent event) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            float dx=event.getX()-getWidth()/2f, dy=event.getY()-getHeight()/2f;
+            if (Math.hypot(dx,dy)>radius()) return false;
+            cancel(); pointer=event.getPointerId(0); centerTap=Math.hypot(dx,dy)<=radius()*.31f;
+            if (getParent()!=null) getParent().requestDisallowInterceptTouchEvent(true);
+            update(event.getX(),event.getY()); return true;
+        }
+        if (pointer < 0) return false;
+        int index=event.findPointerIndex(pointer);
+        if (action == MotionEvent.ACTION_CANCEL || index < 0) { cancel(); return true; }
+        if (action == MotionEvent.ACTION_UP || (action == MotionEvent.ACTION_POINTER_UP
+                && event.getPointerId(event.getActionIndex()) == pointer)) {
+            boolean click=action==MotionEvent.ACTION_UP && centerTap
+                    && Math.hypot(event.getX(index)-getWidth()/2f,event.getY(index)-getHeight()/2f)<=radius()*.31f;
+            cancel(); if (click) performClick(); return true;
+        }
+        if (action == MotionEvent.ACTION_MOVE) update(event.getX(index),event.getY(index));
+        return true;
+    }
+    private void update(float x, float y) {
+        float dx=x-getWidth()/2f, dy=y-getHeight()/2f, r=radius();
+        double distance=Math.hypot(dx,dy);
+        int next=-1;
+        if (distance>r*.31f) centerTap=false;
+        if (distance>r*.31f && distance<=r*1.20f) {
+            // Hysteresis keeps small diagonal-boundary jitter from changing axes.
+            boolean vertical=Math.abs(dy)>=Math.abs(dx);
+            if (direction>=0 && Math.abs(Math.abs(dx)-Math.abs(dy))<r*.10f) vertical=direction<2;
+            next=vertical ? (dy<0 ? 0 : 1) : (dx<0 ? 2 : 3);
+            if (!available[next]) next=-1;
+        }
+        if (next != direction) {
+            if (direction>=0) listener.stop();
+            direction=next;
+            if (direction>=0) {
+                listener.start(direction);
+                if (haptic) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            }
+        }
+        float factor=distance==0 ? 0 : (float)Math.min(1,r*.42f/distance);
+        thumbX=dx*factor; thumbY=dy*factor; invalidate();
+    }
+    @Override public boolean performClick() {
+        super.performClick(); cancel();
+        if (available[4]) listener.confirm();
+        return true;
+    }
+    public void cancel() {
+        if (direction>=0) listener.stop();
+        direction=-1; pointer=-1; centerTap=false; thumbX=thumbY=0;
+        if (getParent()!=null) getParent().requestDisallowInterceptTouchEvent(false);
+        invalidate();
+    }
+    @Override protected void onDetachedFromWindow() { cancel(); super.onDetachedFromWindow(); }
+    @Override public void onWindowFocusChanged(boolean focused) { super.onWindowFocusChanged(focused); if (!focused) cancel(); }
+    @Override protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility); if (visibility!=VISIBLE && listener!=null) cancel();
+    }
+}

@@ -25,6 +25,7 @@ successful on-device control after that fix is still pending.
 | Lifecycle | Switch remote, open drawer/dialog, background, lock screen while holding; no repeat resurrection | Not run |
 | Serialization | Rapid alternate keys/touches; no overlapping HAL sends; no stale queued command | Not run |
 | Physical keyboard | Capture each desired Titan key; bind normal and Quick Access actions; auto-repeat, release, focus loss; no extra tap | Not run |
+| Joystick (1.9.0) | Enable alongside/replacement; map imported commands; hold/switch/release, neutral dead zone, center OK, focus loss; verify TV response | Not run |
 | Plex 1 | Register on TV, launch 5 times with configured duration, note minimum reliable duration | Not run |
 | Netflix 2 | Same procedure | Not run |
 | Disney+ 3 | Same procedure | Not run |
