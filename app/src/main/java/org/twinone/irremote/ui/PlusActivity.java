@@ -89,10 +89,10 @@ public class PlusActivity extends ToolbarActivity {
     private void joystickMapping() {
         stop();
         if (remote==null) { toast("Select an imported remote first"); return; }
-        new AlertDialog.Builder(this).setTitle("Map joystick direction")
+        new AlertDialog.Builder(this).setTitle("Map navigation action")
                 .setItems(org.twinone.irremote.components.JoystickBindings.NAMES,(dialog,direction)->{
                     Remote selected=Remote.load(this,remote);
-                    ArrayList<String> labels=new ArrayList<>(); labels.add("Automatic (button ID or label)");
+                    ArrayList<String> labels=new ArrayList<>(); labels.add("Automatic (semantic key, label or icon ID)");
                     for (org.twinone.irremote.components.Button b:selected.buttons)
                         labels.add("Button uid " + b.uid + ": " + (b.text==null ? "ID " + b.id : b.text));
                     new AlertDialog.Builder(this).setTitle(org.twinone.irremote.components.JoystickBindings.NAMES[direction])

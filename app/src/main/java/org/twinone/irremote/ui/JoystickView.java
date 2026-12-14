@@ -11,9 +11,10 @@ import android.view.HapticFeedbackConstants;
 
 /** Four-way navigation, a neutral dead zone and an intentional center tap for OK. */
 @android.annotation.SuppressLint("ViewConstructor") // Programmatic view: bindings and listener are required.
-public final class JoystickView extends View {
+public class JoystickView extends View {
     private static final float[] ANGLES={225,45,135,315}, DX={0,0,-.72f,.72f}, DY={-.72f,.72f,0,0};
-    private static final String[] ARROWS={"↑","↓","←","→"};
+    private final android.graphics.drawable.Drawable[] arrows=new android.graphics.drawable.Drawable[4];
+    private android.graphics.drawable.Drawable okIcon;
     public interface Listener {
         void start(int direction);
         void stop();
@@ -30,9 +31,19 @@ public final class JoystickView extends View {
     public JoystickView(Context context, boolean[] available, boolean haptic, Listener listener) {
         super(context); this.available = available.clone(); this.listener = listener; this.haptic = haptic;
         setClickable(true); setFocusable(true);
+        int[] resources={org.twinone.irremote.R.drawable.orbit_up,org.twinone.irremote.R.drawable.orbit_down,
+                org.twinone.irremote.R.drawable.orbit_left,org.twinone.irremote.R.drawable.orbit_right};
+        for (int i=0;i<4;i++) arrows[i]=androidx.appcompat.content.res.AppCompatResources.getDrawable(context,resources[i]);
+        okIcon=androidx.appcompat.content.res.AppCompatResources.getDrawable(context,org.twinone.irremote.R.drawable.orbit_ok);
         setContentDescription("Navigation joystick. Drag and hold a direction; release to stop. Tap the center for OK.");
     }
     private float radius() { return Math.min(getWidth(), getHeight()) * .46f; }
+    private float centerRadius() {
+        return Math.min(radius() * .48f,Math.max(24*getResources().getDisplayMetrics().density,radius() * .31f));
+    }
+    private void icon(Canvas canvas,android.graphics.drawable.Drawable drawable,float cx,float cy,float half) {
+        drawable.setBounds(Math.round(cx-half),Math.round(cy-half),Math.round(cx+half),Math.round(cy+half)); drawable.draw(canvas);
+    }
     @Override protected void onMeasure(int width, int height) {
         int size = (int)(240 * getResources().getDisplayMetrics().density);
         setMeasuredDimension(resolveSize(size, width), resolveSize(size, height));
@@ -56,12 +67,15 @@ public final class JoystickView extends View {
             paint.setColor(!available[i] ? 0xff2d3941 : direction==i ? 0xff526cdd : 0xff354f60);
             canvas.drawRoundRect(arcBounds,r*.12f,r*.12f,paint);
             paint.setColor(available[i] ? 0xffe5edf2 : 0xff607078);
-            canvas.drawText(ARROWS[i],x+DX[i]*r,y+DY[i]*r-(paint.ascent()+paint.descent())/2,paint);
+            icon(canvas,arrows[i],x+DX[i]*r,y+DY[i]*r,r*.14f);
         }
         paint.setColor(available[4] ? 0xff465fe0 : 0xff45515b);
-        canvas.drawCircle(x,y,r*.31f,paint);
+        canvas.drawCircle(x,y,centerRadius(),paint);
         paint.setColor(0xffffffff); paint.setTextSize(r*.23f);
-        canvas.drawText("OK",x,y-(paint.ascent()+paint.descent())/2,paint);
+        float center=centerRadius();
+        icon(canvas,okIcon,x,y-center*.22f,center*.42f);
+        paint.setTextSize(Math.max(10*getResources().getDisplayMetrics().density,center*.4f));
+        canvas.drawText("OK",x,y+center*.62f,paint);
         if (direction>=0) {
             paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(r*.04f); paint.setColor(0xffb1c0ff);
             canvas.drawCircle(x+thumbX,y+thumbY,r*.23f,paint); paint.setStyle(Paint.Style.FILL);
@@ -72,7 +86,7 @@ public final class JoystickView extends View {
         if (action == MotionEvent.ACTION_DOWN) {
             float dx=event.getX()-getWidth()/2f, dy=event.getY()-getHeight()/2f;
             if (Math.hypot(dx,dy)>radius()*1.10f) return false;
-            cancel(); pointer=event.getPointerId(0); centerTap=Math.hypot(dx,dy)<=radius()*.31f;
+            cancel(); pointer=event.getPointerId(0); centerTap=Math.hypot(dx,dy)<=centerRadius();
             if (getParent()!=null) getParent().requestDisallowInterceptTouchEvent(true);
             update(event.getX(),event.getY()); return true;
         }
@@ -83,12 +97,12 @@ public final class JoystickView extends View {
         // excursions disarm OK without replaying stale directional commands.
         for (int h=0;h<event.getHistorySize();h++)
             if (Math.hypot(event.getHistoricalX(index,h)-getWidth()/2f,
-                    event.getHistoricalY(index,h)-getHeight()/2f)>radius()*.31f) centerTap=false;
+                    event.getHistoricalY(index,h)-getHeight()/2f)>centerRadius()) centerTap=false;
         if (action == MotionEvent.ACTION_UP || (action == MotionEvent.ACTION_POINTER_UP
                 && event.getPointerId(event.getActionIndex()) == pointer)) {
             if (action==MotionEvent.ACTION_UP) update(event.getX(index),event.getY(index));
             boolean click=action==MotionEvent.ACTION_UP && centerTap
-                    && Math.hypot(event.getX(index)-getWidth()/2f,event.getY(index)-getHeight()/2f)<=radius()*.31f;
+                    && Math.hypot(event.getX(index)-getWidth()/2f,event.getY(index)-getHeight()/2f)<=centerRadius();
             if (action==MotionEvent.ACTION_UP && direction>=0
                     && Math.hypot(event.getX(index)-getWidth()/2f,event.getY(index)-getHeight()/2f)<=radius()*1.20f) {
                 int released=direction; direction=-1; listener.release(released);
@@ -102,8 +116,8 @@ public final class JoystickView extends View {
         float dx=x-getWidth()/2f, dy=y-getHeight()/2f, r=radius();
         double distance=Math.hypot(dx,dy);
         int next=-1;
-        if (distance>r*.31f) centerTap=false;
-        if (distance>r*.31f && distance<=r*1.20f) {
+        if (distance>centerRadius()) centerTap=false;
+        if (distance>centerRadius() && distance<=r*1.20f) {
             // Hysteresis keeps small diagonal-boundary jitter from changing axes.
             boolean vertical=Math.abs(dy)>=Math.abs(dx);
             if (direction>=0 && Math.abs(Math.abs(dx)-Math.abs(dy))<r*.10f) vertical=direction<2;
@@ -123,7 +137,10 @@ public final class JoystickView extends View {
     }
     @Override public boolean performClick() {
         super.performClick(); cancel();
-        if (available[4]) listener.confirm();
+        if (available[4]) {
+            if (haptic) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            listener.confirm();
+        }
         return true;
     }
     public void cancel() {

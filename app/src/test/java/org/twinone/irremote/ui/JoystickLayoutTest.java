@@ -32,18 +32,15 @@ public class JoystickLayoutTest {
         });
     }
     @Test public void replacementPreservesOriginalJsonAndOtherButtons() {
-        Activity a=Robolectric.buildActivity(Activity.class).setup().get(); Remote r=remote();
-        String json=r.serialize(); RemoteView view=new RemoteView(a,r);
-        assertTrue(JoystickLayout.replace(r,view,JoystickBindings.resolve(a,r),pad(a)));
-        for (int i=1;i<=5;i++) assertEquals(View.INVISIBLE,view.findButtonViewById(i).getVisibility());
-        assertEquals(View.VISIBLE,view.findButtonViewById(6).getVisibility()); assertEquals(json,r.serialize());
+        Activity a=Robolectric.buildActivity(Activity.class).setup().get(); Remote r=remote(); String json=r.serialize();
+        Remote projection=JoystickLayout.remainder(a,r,JoystickBindings.resolveActions(a,r));
+        assertEquals(1,projection.buttons.size()); assertEquals(6,projection.buttons.get(0).uid);
+        assertEquals(r.getButton(6).code,projection.buttons.get(0).code); assertEquals(json,r.serialize());
     }
-    @Test public void overlappingNonNavigationControlPreventsReplacement() {
-        Activity a=Robolectric.buildActivity(Activity.class).setup().get(); Remote r=remote(); r.buttons.get(5).y=200;
-        String json=r.serialize(); RemoteView view=new RemoteView(a,r);
-        assertFalse(JoystickLayout.replace(r,view,JoystickBindings.resolve(a,r),pad(a)));
-        for (int i=1;i<=6;i++) assertEquals(View.VISIBLE,view.findButtonViewById(i).getVisibility());
-        assertEquals(json,r.serialize());
+    @Test public void overlappingNonNavigationControlIsRetainedWithoutDuplicatingNavigation() {
+        Activity a=Robolectric.buildActivity(Activity.class).setup().get(); Remote r=remote();r.buttons.get(5).y=200;
+        String json=r.serialize();Remote projection=JoystickLayout.remainder(a,r,JoystickBindings.resolveActions(a,r));
+        assertEquals(1,projection.buttons.size());assertEquals(6,projection.buttons.get(0).uid);assertEquals(json,r.serialize());
     }
     @Test public void modesAndExplicitMappingsAreScopedToRemote() {
         Activity a=Robolectric.buildActivity(Activity.class).setup().get(); Remote r=remote();
@@ -84,10 +81,11 @@ public class JoystickLayoutTest {
         Button[] mapping=JoystickBindings.resolveActions(a,r);
         for (int i=0;i<mapping.length;i++) assertEquals(i+1,mapping[i].uid);
     }
-    @Test public void missingBindingLeavesExistingNavigationVisible() {
-        Activity a=Robolectric.buildActivity(Activity.class).setup().get(); Remote r=remote(); RemoteView view=new RemoteView(a,r);
-        Button[] mapping=JoystickBindings.resolve(a,r); mapping[4]=null;
-        assertFalse(JoystickLayout.replace(r,view,mapping,pad(a))); assertEquals(View.VISIBLE,view.findButtonViewById(1).getVisibility());
+    @Test public void missingBindingDoesNotRestoreDuplicateControls() {
+        Activity a=Robolectric.buildActivity(Activity.class).setup().get();Remote r=remote();
+        JoystickBindings.bind(a,r.name,0,123456);
+        Remote projection=JoystickLayout.remainder(a,r,JoystickBindings.resolveActions(a,r));
+        assertEquals(1,projection.buttons.size());assertEquals(6,projection.buttons.get(0).uid);
     }
     @Test public void allThreeFragmentModesKeepImportedRemoteData() {
         for (int mode=0;mode<3;mode++) {

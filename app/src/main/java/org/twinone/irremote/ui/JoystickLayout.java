@@ -1,26 +1,38 @@
+/* GPL-3.0-or-later. Replacement is a display projection, never a rewrite of an import. */
 package org.twinone.irremote.ui;
 
-import android.view.View;
-import android.graphics.RectF;
+import android.content.Context;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Set;
 import org.twinone.irremote.components.Button;
 import org.twinone.irremote.components.Remote;
+import org.twinone.irremote.components.JoystickBindings;
 
-/** Replace the navigation region only when it does not cover another control. */
 public final class JoystickLayout {
     private JoystickLayout() { }
-    public static boolean replace(Remote remote, RemoteView view, Button[] bindings, View joystick) {
-        RectF bounds=null;
-        java.util.HashSet<Integer> uids=new java.util.HashSet<>();
-        for (Button b : bindings) {
-            if (b==null || b.w<=0 || b.h<=0 || !uids.add(b.uid)) return false;
-            RectF area=new RectF(b.x,b.y,b.x+b.w,b.y+b.h);
-            if (bounds==null) bounds=area; else bounds.union(area);
+    public static Set<Integer> representedUids(Remote original,Button[] mapping) {
+        Set<Integer> represented=new HashSet<>();
+        for (Button button:mapping) if (button!=null) represented.add(button.uid);
+        for (Button button:original.buttons)
+            if (JoystickBindings.infer(button)!=null) represented.add(button.uid);
+        return represented;
+    }
+    public static Remote remainder(Context context,Remote original,Button[] mapping) {
+        Set<Integer> represented=representedUids(original,mapping);
+        Remote projection=Remote.deserialize(original.serialize());
+        Iterator<Button> iterator=projection.buttons.iterator();
+        while (iterator.hasNext()) if (represented.contains(iterator.next().uid)) iterator.remove();
+        if (projection.buttons.isEmpty()) { projection.details.w=0; projection.details.h=0; return projection; }
+        float minX=Float.MAX_VALUE,minY=Float.MAX_VALUE,maxX=0,maxY=0;
+        for (Button b:projection.buttons) {
+            minX=Math.min(minX,b.x); minY=Math.min(minY,b.y);
+            maxX=Math.max(maxX,b.x+b.w); maxY=Math.max(maxY,b.y+b.h);
         }
-        for (Button b : remote.buttons)
-            if (!uids.contains(b.uid) && RectF.intersects(bounds,new RectF(b.x,b.y,b.x+b.w,b.y+b.h))) return false;
-        for (int uid : uids) view.findButtonViewById(uid).setVisibility(View.INVISIBLE);
-        view.addView(joystick, new android.widget.RelativeLayout.LayoutParams((int)Math.ceil(bounds.width()),(int)Math.ceil(bounds.height())));
-        joystick.setX(bounds.left); joystick.setY(bounds.top);
-        return true;
+        for (Button b:projection.buttons) { b.x-=minX; b.y-=minY; }
+        projection.details.w=(int)Math.ceil(maxX-minX);
+        projection.details.h=(int)Math.ceil(maxY-minY);
+        projection.details.organize=false;
+        return projection;
     }
 }

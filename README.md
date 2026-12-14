@@ -2,7 +2,7 @@
 
 Local derivative of Divested-Mobile/IRRemote for protocol-aware IR holds,
 Pronto intro/repeat support, timed LG Quick Access shortcuts, physical keyboard
-bindings, optional joystick navigation and local diagnostics. Application ID: `org.inhabd.irremote.plus`.
+bindings, native Titan Orbit navigation and local diagnostics. Application ID: `org.inhabd.irremote.plus`.
 
 **Unihertz Titan 2 Elite / Android 17 / LG OLED55BXPUA compatibility is untested.**
 An installable APK and simulated/software checks do not establish hardware support.
@@ -14,6 +14,8 @@ GPLv3-or-later; offline operation; no telemetry or INTERNET permission.
 * [1.8.1 carrier rejection fix](docs/CARRIER-FIX-1.8.1.md) and [validation](docs/TEST-RESULTS-1.8.1.md)
 * [1.9.0 joystick navigation](docs/JOYSTICK-1.9.0.md) and [validation](docs/TEST-RESULTS-1.9.0.md)
 * [1.9.1 mapping, edge taps and navigation cluster](docs/NAVIGATION-1.9.1.md) and [validation](docs/TEST-RESULTS-1.9.1.md)
+
+* [Native Titan Orbit redesign](docs/TITAN-ORBIT.md) and [validation](docs/TEST-RESULTS-1.10.0.md)
 
 ## Upstream IRRemote
 

@@ -137,6 +137,8 @@ public class Button implements Serializable {
     public int ic;
     public String text;
     public String code;
+    /** Optional semantic key; independent of display labels and icons. */
+    public String action;
 
     public int bg;
     public int fg;

@@ -58,3 +58,5 @@ Software expected output for 1870 ms is 18 calls (one intro, 17 repeats), at
 HAL latency and Android scheduling can add jitter. A failed result must retain the
 raw Pronto, converted duration sum, carrier, exception (if any), timing trace and
 TV observation so protocol, HAL and TV setup hypotheses can be distinguished.
+
+Native Titan Orbit (1.10.0): 73 software tests and a native square test render pass. Physical Titan/Android 17/LG retest, optical timing and motor haptics remain pending. See TITAN-ORBIT.md and TEST-RESULTS-1.10.0.md.
