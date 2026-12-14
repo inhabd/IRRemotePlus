@@ -48,7 +48,7 @@ public final class NavigationCluster extends FrameLayout {
     @Override protected void onMeasure(int widthSpec,int heightSpec) {
         float density=getResources().getDisplayMetrics().density;
         int width=resolveSize((int)(360*density),widthSpec);
-        int preferred=(int)(304*density);
+        int preferred=(int)((width/density>=432 ? 344 : 304)*density);
         int height=resolveSize(preferred,heightSpec);
         setMeasuredDimension(width,height); ensureGeometry(width,height,density);
         measure(joystick,geometry.joystick);

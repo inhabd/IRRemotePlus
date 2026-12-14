@@ -4,9 +4,16 @@ import org.twinone.irremote.components.NavigationAction;
 import static org.junit.Assert.*;
 import java.util.ArrayList;
 public class OrbitGeometryTest {
+ @Test public void titanWidthMovesNavigationRightAndEnlargesIt() {
+  OrbitGeometry g=new OrbitGeometry(574,344,1);
+  assertEquals(574*.60f,g.joystick.cx(),.01);
+  assertEquals(110,g.hitRadius,.01);
+  assertTrue(g.joystick.width()>1.24f*(88/.506f));
+  assertTrue(g.controls.get(NavigationAction.BACK).cx()>150);
+ }
  @Test public void compactViewportHasSeparatedTargetsAndCorrectOrdering() {
-  for(float density:new float[]{1,2,3}) for(float width:new float[]{320,360,393,432,480}) {
-   float w=width*density,h=304*density;OrbitGeometry g=new OrbitGeometry(w,h,density);
+  for(float density:new float[]{1,2,3}) for(float width:new float[]{320,360,393,432,480,574,600,720}) {
+   float w=width*density,h=(width>=432 ? 344 : 304)*density;OrbitGeometry g=new OrbitGeometry(w,h,density);
    ArrayList<OrbitGeometry.Box> boxes=new ArrayList<>(g.controls.values());
    for(OrbitGeometry.Box b:boxes){
     assertTrue(b.width()>=48*density-.01);assertTrue(b.height()>=48*density-.01);

@@ -20,7 +20,10 @@ import static org.junit.Assert.*;
 @Config(sdk=28,qualifiers="w360dp-h360dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class OrbitScreenshotTest {
-    @Test public void captureSquareNativeReplacementLayout() throws Exception {
+    @Test public void captureSquareNativeReplacementLayout() throws Exception { capture(360,""); }
+    @Test @Config(sdk=28,qualifiers="w574dp-h574dp-xhdpi")
+    public void captureTitanWidthNativeReplacementLayout() throws Exception { capture(574,"-wide"); }
+    private void capture(int widthDp,String suffix) throws Exception {
         Activity a=Robolectric.buildActivity(Activity.class).setup().get();a.setTheme(R.style.AppTheme);
         a.setContentView(R.layout.activity_empty);
         Toolbar toolbar=a.findViewById(org.twinone.androidlib.R.id.androidlib_toolbar);if(toolbar!=null)toolbar.setTitle("LG TV · Titan Orbit");
@@ -32,15 +35,15 @@ public class OrbitScreenshotTest {
         DefaultRemoteFragment f=new DefaultRemoteFragment();f.prepareForRemote(remote);
         a.getFragmentManager().beginTransaction().add(R.id.container,f).commit();a.getFragmentManager().executePendingTransactions();
         View content=((android.view.ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0);
-        int pixels=Math.round(360*a.getResources().getDisplayMetrics().density);
+        int pixels=Math.round(widthDp*a.getResources().getDisplayMetrics().density);
         content.measure(View.MeasureSpec.makeMeasureSpec(pixels,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(pixels,View.MeasureSpec.EXACTLY));
         content.layout(0,0,pixels,pixels);org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         Bitmap bitmap=Bitmap.createBitmap(pixels,pixels,Bitmap.Config.ARGB_8888);content.draw(new Canvas(bitmap));
-        File file=new File("build/reports/titan-orbit-square.png");file.getParentFile().mkdirs();
+        File file=new File("build/reports/titan-orbit-square"+suffix+".png");file.getParentFile().mkdirs();
         try(FileOutputStream out=new FileOutputStream(file)){assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,out));}
         android.view.View full=((android.widget.ScrollView)f.getView()).getChildAt(0);
         Bitmap all=Bitmap.createBitmap(pixels,full.getHeight(),Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(all);canvas.drawColor(0xff303030);full.draw(canvas);
-        try(FileOutputStream out=new FileOutputStream("build/reports/titan-orbit-full.png")){assertTrue(all.compress(Bitmap.CompressFormat.PNG,100,out));}
+        try(FileOutputStream out=new FileOutputStream("build/reports/titan-orbit-full"+suffix+".png")){assertTrue(all.compress(Bitmap.CompressFormat.PNG,100,out));}
         assertEquals(bitmap.getWidth(),bitmap.getHeight());assertTrue(file.length()>4000);
     }
 }

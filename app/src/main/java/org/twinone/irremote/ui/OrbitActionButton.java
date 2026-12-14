@@ -25,6 +25,7 @@ public final class OrbitActionButton extends AppCompatButton {
         setAllCaps(false); setTextSize(12); setTextColor(0xfff3f7fa); setGravity(Gravity.CENTER);
         setMinWidth(0); setMinHeight(0); setMinimumWidth(0); setMinimumHeight(0);
         setPadding(dp(2),dp(2),dp(2),dp(2)); setIncludeFontPadding(false);
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this,10,12,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         setSingleLine(true); setEllipsize(android.text.TextUtils.TruncateAt.END);
         Drawable icon=AppCompatResources.getDrawable(context,action.icon);
         icon.setBounds(0,0,dp(20),dp(20));

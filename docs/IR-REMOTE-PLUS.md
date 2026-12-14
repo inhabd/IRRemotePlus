@@ -11,7 +11,7 @@ Target hardware: Unihertz Titan 2 Elite, Android 17, LG OLED55BXPUA.
 during initial development; the user requested skipping hardware tests. Unit tests, simulated Android tests, and APK validation
 cannot establish emitter behavior or TV reception. See HARDWARE-TESTS.md.
 
-Package: `org.inhabd.irremote.plus`, current version `1.10.1-plus` (2001).
+Package: `org.inhabd.irremote.plus`, current version `1.10.2-plus` (2002).
 See [1.9.1 navigation refinements](NAVIGATION-1.9.1.md) for label-first mapping,
 reliable edge taps, batched-gesture handling and the surrounding navigation cluster.
 See [1.9.0 joystick navigation](JOYSTICK-1.9.0.md) for optional joystick modes

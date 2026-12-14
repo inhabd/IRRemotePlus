@@ -17,9 +17,14 @@ public final class OrbitGeometry {
         float target=48*density, satellite=56*density, rail=64*density;
         float mainRight=width-gap-rail-gap;
         float mainTop=target+2*gap, mainBottom=height-target-2*gap;
-        float cx=(gap+mainRight)/2,cy=(mainTop+mainBottom)/2;
-        float offsetX=(mainRight-gap-satellite)/2,offsetY=(mainBottom-mainTop-satellite)/2;
-        hitRadius=Math.min(92*density,Math.min((mainBottom-mainTop)/2,
+        boolean wide=width/density>=432;
+        float cx=wide ? width*.60f : (gap+mainRight)/2;
+        float cy=wide ? (height-target-gap)/2 : (mainTop+mainBottom)/2;
+        float offsetX=wide ? mainRight-satellite/2-cx : (mainRight-gap-satellite)/2;
+        float offsetY=wide ? cy-gap-satellite/2 : (mainBottom-mainTop-satellite)/2;
+        hitRadius=wide ? Math.min(110*density,Math.min(mainRight-cx,
+                (float)Math.hypot(offsetX,offsetY)-satellite/2-gap))
+                : Math.min(92*density,Math.min((mainBottom-mainTop)/2,
                 (float)Math.hypot(offsetX,offsetY)-satellite/2-gap));
         float side=hitRadius/.506f;
         joystick=new Box(cx-side/2,cy-side/2,side,side);
