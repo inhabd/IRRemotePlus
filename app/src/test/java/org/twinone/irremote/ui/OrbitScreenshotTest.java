@@ -24,7 +24,11 @@ public class OrbitScreenshotTest {
         Activity a=Robolectric.buildActivity(Activity.class).setup().get();a.setTheme(R.style.AppTheme);
         a.setContentView(R.layout.activity_empty);
         Toolbar toolbar=a.findViewById(org.twinone.androidlib.R.id.androidlib_toolbar);if(toolbar!=null)toolbar.setTitle("LG TV · Titan Orbit");
-        Remote remote=OrbitImportFixture.remote();JoystickBindings.mode(a,remote.name,2);
+        Remote remote=OrbitImportFixture.remote();
+        String[] extra={"STOP","APPS","SEARCH","EXIT","CH −","CH +","GUIDE","LIVE TV","1","2","3","INFO","4","5","6","CC","7","8","9","LAST","LIST","0","FAV","RED","GREEN","YELLOW","BLUE"};
+        remote.buttons.remove(remote.getButton(502));
+        for(int i=0;i<extra.length;i++){org.twinone.irremote.components.Button b=new org.twinone.irremote.components.Button(0,extra[i]);b.uid=2000+i;b.x=(i%4)*250;b.y=2000+(i<23 ? i/4 : 6)*200;if(i>=23)b.x=(i-23)*250;b.w=220;b.h=120;b.bg=extra[i].matches("[0-9]") ? org.twinone.irremote.components.Button.BG_TEAL : org.twinone.irremote.components.Button.BG_GREY;b.fg=22;b.setCornerRadius(12);b.setTextSize(14);b.code="38000,20,20";remote.buttons.add(b);}
+        JoystickBindings.mode(a,remote.name,2);
         DefaultRemoteFragment f=new DefaultRemoteFragment();f.prepareForRemote(remote);
         a.getFragmentManager().beginTransaction().add(R.id.container,f).commit();a.getFragmentManager().executePendingTransactions();
         View content=((android.view.ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0);
@@ -34,6 +38,9 @@ public class OrbitScreenshotTest {
         Bitmap bitmap=Bitmap.createBitmap(pixels,pixels,Bitmap.Config.ARGB_8888);content.draw(new Canvas(bitmap));
         File file=new File("build/reports/titan-orbit-square.png");file.getParentFile().mkdirs();
         try(FileOutputStream out=new FileOutputStream(file)){assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,out));}
+        android.view.View full=((android.widget.ScrollView)f.getView()).getChildAt(0);
+        Bitmap all=Bitmap.createBitmap(pixels,full.getHeight(),Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(all);canvas.drawColor(0xff303030);full.draw(canvas);
+        try(FileOutputStream out=new FileOutputStream("build/reports/titan-orbit-full.png")){assertTrue(all.compress(Bitmap.CompressFormat.PNG,100,out));}
         assertEquals(bitmap.getWidth(),bitmap.getHeight());assertTrue(file.length()>4000);
     }
 }

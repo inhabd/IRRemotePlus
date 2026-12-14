@@ -8,7 +8,7 @@ import android.widget.ScrollView;
 public final class OrbitRemoteScroll extends ScrollView {
     private final NavigationCluster orbit;
     public OrbitRemoteScroll(Context context,NavigationCluster orbit) {
-        super(context); this.orbit=orbit; setBackgroundColor(0xff101c25);
+        super(context); this.orbit=orbit; setBackgroundColor(0xff303030);
     }
     @Override protected void onMeasure(int widthSpec,int heightSpec) {
         orbit.setViewportHeight(MeasureSpec.getSize(heightSpec)-getPaddingTop()-getPaddingBottom());

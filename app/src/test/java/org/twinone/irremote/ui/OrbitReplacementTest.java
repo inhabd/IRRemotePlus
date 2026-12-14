@@ -26,12 +26,12 @@ public class OrbitReplacementTest {
         host.layout(0,0,720,720);
         ArrayList<View> views=new ArrayList<>(); collect(f.getView(),views);
         assertEquals(1,views.stream().filter(v->v instanceof JoystickView).count());
-        assertEquals(10,views.stream().filter(v->v instanceof OrbitActionButton).count());
+        assertEquals(12,views.stream().filter(v->v instanceof OrbitActionButton).count());
         Set<Integer> remaining=new HashSet<>();
         for(View v:views) if(v instanceof ButtonView) {
             Button b=((ButtonView)v).getButton(); remaining.add(b.uid); assertEquals(r.getButton(b.uid).code,b.code);
         }
-        assertEquals(new HashSet<>(Arrays.asList(501,502)),remaining);
+        assertEquals(new HashSet<>(Arrays.asList(502)),remaining);
         assertEquals(original,r.serialize()); assertEquals(preferences,PlusShortcuts.prefs(a).getAll());
         assertEquals(999,JoystickBindings.resolveActions(a,r)[6].uid);
         assertEquals(original,Remote.deserialize(r.serialize()).serialize());
@@ -40,7 +40,7 @@ public class OrbitReplacementTest {
         Activity a=Robolectric.buildActivity(Activity.class).setup().get(); Remote r=OrbitImportFixture.remote();
         JoystickBindings.bind(a,r.name,0,123456);
         Button[] actions=JoystickBindings.resolveActions(a,r); assertNull(actions[0]);
-        Remote remainder=JoystickLayout.remainder(a,r,actions); assertEquals(2,remainder.buttons.size());
+        Remote remainder=JoystickLayout.remainder(a,r,actions); assertEquals(1,remainder.buttons.size());
         for(Button b:remainder.buttons) assertNull(JoystickBindings.infer(b));
     }
     @Test public void decoratedLabelsExplicitKeysAndManualMappingsAreIndependent() {

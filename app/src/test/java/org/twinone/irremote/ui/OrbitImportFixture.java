@@ -7,7 +7,7 @@ public final class OrbitImportFixture {
     public static Remote remote() {
         Remote r=new Remote(); r.name="LG TV · Titan Orbit"; r.details.w=1080; r.details.h=1600; r.details.organize=false;
         String[] labels={"↑ UP","↓ DOWN","← LEFT","→ RIGHT","✓ OK","↩ BACK","⌂ HOME","⚙️ SETTINGS","⇥ INPUT",
-                "🔊 VOL +","🔉 VOL −","⏪ REWIND","▶ PLAY","⏸ PAUSE","⏩ FAST-FORWARD"};
+                "🔊 VOL +","🔉 VOL −","⏪ REWIND","▶ PLAY","⏸ PAUSE","⏩ FAST-FORWARD","⏻ POWER","MUTE"};
         for (NavigationAction a:NavigationAction.values()) {
             int i=a.preferenceIndex; Button b=button(100+i,labels[i],150+(i%3)*270,240+(i/3)*200);
             if(i==6){b.x=140;b.y=300;} if(i==7){b.x=680;b.y=300;}

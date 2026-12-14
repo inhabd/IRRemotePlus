@@ -19,7 +19,9 @@ public enum NavigationAction {
     REWIND(11,"rewind","Rewind",Button.ID_RWD,R.drawable.orbit_rewind,true,"REWIND","REW","RWD","RW"),
     PLAY(12,"play","Play",Button.ID_PLAY,R.drawable.orbit_play,false,"PLAY"),
     PAUSE(13,"pause","Pause",Button.ID_PAUSE,R.drawable.orbit_pause,false,"PAUSE"),
-    FAST_FORWARD(14,"fast_forward","Forward",Button.ID_FFWD,R.drawable.orbit_fast_forward,true,"FAST FORWARD","FORWARD","FFWD","FF","FWD");
+    FAST_FORWARD(14,"fast_forward","Forward",Button.ID_FFWD,R.drawable.orbit_fast_forward,true,"FAST FORWARD","FORWARD","FFWD","FF","FWD"),
+    POWER(15,"power","Power",Button.ID_POWER,R.drawable.orbit_power,false,"POWER","POWER TOGGLE"),
+    MUTE(16,"mute","Mute",Button.ID_MUTE,R.drawable.orbit_mute,false,"MUTE");
 
     // Mapping preference indices 0..8 are unchanged from 1.9.x.
     public final int preferenceIndex, buttonId, icon;

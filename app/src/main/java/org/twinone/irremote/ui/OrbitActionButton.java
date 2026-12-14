@@ -1,4 +1,4 @@
-/* GPL-3.0-or-later. A native circular button with immutable command semantics. */
+/* GPL-3.0-or-later. A native remote button with immutable command semantics. */
 package org.twinone.irremote.ui;
 
 import android.content.Context;
@@ -21,8 +21,8 @@ public final class OrbitActionButton extends AppCompatButton {
     private boolean suppressClick;
     public OrbitActionButton(Context context,NavigationAction action,boolean enabled,boolean haptic,NavigationCluster.Action callback) {
         super(context); this.action=action; this.callback=callback; this.haptic=haptic;
-        setTag(action); setText(action.label); setContentDescription(action.label);
-        setAllCaps(false); setTextSize(11); setTextColor(0xfff3f7fa); setGravity(Gravity.CENTER);
+        setTag(action); setText(action==NavigationAction.REWIND ? "Rew" : action==NavigationAction.FAST_FORWARD ? "Fwd" : action.label); setContentDescription(action.label);
+        setAllCaps(false); setTextSize(12); setTextColor(0xfff3f7fa); setGravity(Gravity.CENTER);
         setMinWidth(0); setMinHeight(0); setMinimumWidth(0); setMinimumHeight(0);
         setPadding(dp(2),dp(2),dp(2),dp(2)); setIncludeFontPadding(false);
         setSingleLine(true); setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -30,19 +30,28 @@ public final class OrbitActionButton extends AppCompatButton {
         icon.setBounds(0,0,dp(20),dp(20));
         setCompoundDrawables(null,icon,null,null); setCompoundDrawablePadding(dp(2));
         StateListDrawable states=new StateListDrawable();
-        states.addState(new int[]{android.R.attr.state_pressed},background(0xff426e85));
-        states.addState(new int[]{},background(0xff223744));
+        states.addState(new int[]{android.R.attr.state_pressed},background(true));
+        states.addState(new int[]{},background(false));
         setBackground(states); setEnabled(enabled); setAlpha(enabled ? 1f : .38f);
         setClickable(true); setFocusable(true);
     }
     private int dp(float value) { return Math.round(value*getResources().getDisplayMetrics().density); }
-    private GradientDrawable background(int color) {
-        GradientDrawable d=new GradientDrawable(); d.setShape(GradientDrawable.OVAL);
-        d.setColor(color); d.setStroke(dp(1),0xff587d8f); return d;
+    private GradientDrawable background(boolean pressed) {
+        boolean volume=action==NavigationAction.VOLUME_UP || action==NavigationAction.VOLUME_DOWN;
+        boolean power=action==NavigationAction.POWER;
+        int top=power ? 0xffed2027 : volume ? 0xffffa000 : 0xff929292;
+        int bottom=power ? 0xffcb1219 : volume ? 0xfff08000 : 0xff616161;
+        if (pressed) { top=0xff617a89; bottom=0xff465fe0; }
+        GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{top,bottom});
+        boolean satellite=action==NavigationAction.HOME || action==NavigationAction.MENU || action==NavigationAction.BACK || action==NavigationAction.INPUT;
+        d.setShape(satellite ? GradientDrawable.OVAL : GradientDrawable.RECTANGLE);
+        d.setCornerRadius(dp(12)); return d;
     }
     public NavigationAction getAction() { return action; }
     private boolean inside(float x,float y,float margin) {
-        return Math.hypot(x-getWidth()/2f,y-getHeight()/2f)<=Math.min(getWidth(),getHeight())/2f+margin;
+        if (action==NavigationAction.HOME || action==NavigationAction.MENU || action==NavigationAction.BACK || action==NavigationAction.INPUT)
+            return Math.hypot(x-getWidth()/2f,y-getHeight()/2f)<=Math.min(getWidth(),getHeight())/2f+margin;
+        return x>=-margin && y>=-margin && x<=getWidth()+margin && y<=getHeight()+margin;
     }
     @Override public boolean onTouchEvent(MotionEvent event) {
         int type=event.getActionMasked();

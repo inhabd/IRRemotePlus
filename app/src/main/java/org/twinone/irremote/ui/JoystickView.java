@@ -14,7 +14,6 @@ import android.view.HapticFeedbackConstants;
 public class JoystickView extends View {
     private static final float[] ANGLES={225,45,135,315}, DX={0,0,-.72f,.72f}, DY={-.72f,.72f,0,0};
     private final android.graphics.drawable.Drawable[] arrows=new android.graphics.drawable.Drawable[4];
-    private android.graphics.drawable.Drawable okIcon;
     public interface Listener {
         void start(int direction);
         void stop();
@@ -34,7 +33,6 @@ public class JoystickView extends View {
         int[] resources={org.twinone.irremote.R.drawable.orbit_up,org.twinone.irremote.R.drawable.orbit_down,
                 org.twinone.irremote.R.drawable.orbit_left,org.twinone.irremote.R.drawable.orbit_right};
         for (int i=0;i<4;i++) arrows[i]=androidx.appcompat.content.res.AppCompatResources.getDrawable(context,resources[i]);
-        okIcon=androidx.appcompat.content.res.AppCompatResources.getDrawable(context,org.twinone.irremote.R.drawable.orbit_ok);
         setContentDescription("Navigation joystick. Drag and hold a direction; release to stop. Tap the center for OK.");
     }
     private float radius() { return Math.min(getWidth(), getHeight()) * .46f; }
@@ -51,8 +49,8 @@ public class JoystickView extends View {
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         float x = getWidth()/2f, y = getHeight()/2f, r = radius();
-        paint.setStyle(Paint.Style.FILL); paint.setColor(0xff253640); canvas.drawCircle(x,y,r,paint);
-        paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(r*.025f); paint.setColor(0xff63808e);
+        paint.setStyle(Paint.Style.FILL); paint.setColor(0xff3d4c54); canvas.drawCircle(x,y,r,paint);
+        paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(r*.012f); paint.setColor(0xff617a87);
         canvas.drawCircle(x,y,r,paint);
         if (direction >= 0) {
             paint.setStrokeWidth(r*.14f); paint.setColor(0xff819dff);
@@ -64,7 +62,7 @@ public class JoystickView extends View {
             float bx=x+DX[i]*r, by=y+DY[i]*r;
             float halfWidth=r*(i<2 ? .34f : .23f), halfHeight=r*(i<2 ? .23f : .34f);
             arcBounds.set(bx-halfWidth,by-halfHeight,bx+halfWidth,by+halfHeight);
-            paint.setColor(!available[i] ? 0xff2d3941 : direction==i ? 0xff526cdd : 0xff354f60);
+            paint.setColor(!available[i] ? 0xff2d3941 : direction==i ? 0xff526cdd : 0xff526e7a);
             canvas.drawRoundRect(arcBounds,r*.12f,r*.12f,paint);
             paint.setColor(available[i] ? 0xffe5edf2 : 0xff607078);
             icon(canvas,arrows[i],x+DX[i]*r,y+DY[i]*r,r*.14f);
@@ -73,9 +71,9 @@ public class JoystickView extends View {
         canvas.drawCircle(x,y,centerRadius(),paint);
         paint.setColor(0xffffffff); paint.setTextSize(r*.23f);
         float center=centerRadius();
-        icon(canvas,okIcon,x,y-center*.22f,center*.42f);
-        paint.setTextSize(Math.max(10*getResources().getDisplayMetrics().density,center*.4f));
-        canvas.drawText("OK",x,y+center*.62f,paint);
+
+        paint.setTextSize(Math.max(10*getResources().getDisplayMetrics().density,center*.65f));
+        canvas.drawText("OK",x,y+paint.getTextSize()*.35f,paint);
         if (direction>=0) {
             paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(r*.04f); paint.setColor(0xffb1c0ff);
             canvas.drawCircle(x+thumbX,y+thumbY,r*.23f,paint); paint.setStyle(Paint.Style.FILL);

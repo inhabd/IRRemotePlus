@@ -19,7 +19,7 @@ public class JoystickLayoutTest {
     static Remote remote() {
         Remote r=new Remote(); r.name="Test remote"; r.details.w=360; r.details.h=640; r.details.organize=false;
         int[] xs={120,120,20,220,120,120}, ys={120,320,220,220,220,0};
-        String[] labels={"UP","DOWN","LEFT","RIGHT","OK","POWER"};
+        String[] labels={"UP","DOWN","LEFT","RIGHT","OK","SLEEP"};
         for (int i=0;i<6;i++) {
             Button b=new Button(0,labels[i]); b.uid=i+1; b.x=xs[i]; b.y=ys[i]; b.w=b.h=80;
             b.code="0000 006d 0001 0000 0015 0100"; r.buttons.add(b);
@@ -98,6 +98,16 @@ public class JoystickLayoutTest {
             assertEquals(json,r.serialize());
             a.getFragmentManager().beginTransaction().remove(f).commit(); a.getFragmentManager().executePendingTransactions();
         }
+    }
+
+    @Test public void sparseImportCompactsDisplayWithoutMutatingSource() {
+        Activity a=Robolectric.buildActivity(Activity.class).setup().get(); Remote r=remote();
+        Button other=new Button(0,"MISC"); other.uid=99;other.x=900;other.y=8000;other.w=other.h=100;other.code="38000,23,23";r.buttons.add(other);
+        String original=r.serialize();Remote projection=JoystickLayout.remainder(a,r,JoystickBindings.resolveActions(a,r));
+        assertEquals(2,projection.buttons.size());
+        float density=a.getResources().getDisplayMetrics().density;
+        assertTrue(projection.details.h<=128*density);assertEquals(56*density,projection.buttons.get(1).y-projection.buttons.get(0).y,.01);
+        assertEquals("38000,23,23",projection.getButton(99).code);assertEquals(original,r.serialize());
     }
     static int countPads(View v) {
         int count=v instanceof JoystickView ? 1 : 0;

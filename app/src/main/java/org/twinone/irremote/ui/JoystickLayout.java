@@ -24,14 +24,27 @@ public final class JoystickLayout {
         Iterator<Button> iterator=projection.buttons.iterator();
         while (iterator.hasNext()) if (represented.contains(iterator.next().uid)) iterator.remove();
         if (projection.buttons.isEmpty()) { projection.details.w=0; projection.details.h=0; return projection; }
-        float minX=Float.MAX_VALUE,minY=Float.MAX_VALUE,maxX=0,maxY=0;
-        for (Button b:projection.buttons) {
-            minX=Math.min(minX,b.x); minY=Math.min(minY,b.y);
-            maxX=Math.max(maxX,b.x+b.w); maxY=Math.max(maxY,b.y+b.h);
+
+        // Pack only the display clone. Sparse coordinates left by removed navigation
+        // must not create empty screens between Power, Mute and the keypad.
+        float density=context.getResources().getDisplayMetrics().density;
+        float width=context.getResources().getDisplayMetrics().widthPixels;
+        float gap=8*density,cell=(width-5*gap)/4,height=48*density;
+        java.util.Collections.sort(projection.buttons,(a,b)-> {
+            int row=Float.compare(a.y,b.y);
+            return row!=0 ? row : Float.compare(a.x,b.x);
+        });
+        int row=0,column=0; float sourceY=projection.buttons.get(0).y;
+        float rowTolerance=Math.max(1,projection.buttons.get(0).h*.4f);
+        for (int i=0;i<projection.buttons.size();i++) {
+            Button b=projection.buttons.get(i);
+            if (i>0 && (b.y-sourceY>rowTolerance || column==4)) { row++;column=0;sourceY=b.y; }
+            b.x=gap+column++*(cell+gap); b.y=gap+row*(height+gap);
+            b.w=cell; b.h=height;
+            b.setTextSize((int)Math.min(16,Math.max(12,b.getTextSize())));
         }
-        for (Button b:projection.buttons) { b.x-=minX; b.y-=minY; }
-        projection.details.w=(int)Math.ceil(maxX-minX);
-        projection.details.h=(int)Math.ceil(maxY-minY);
+        projection.details.w=Math.round(width);
+        projection.details.h=Math.round(gap+(row+1)*(height+gap));
         projection.details.organize=false;
         return projection;
     }

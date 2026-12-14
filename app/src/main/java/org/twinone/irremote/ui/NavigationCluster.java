@@ -16,7 +16,7 @@ public final class NavigationCluster extends FrameLayout {
         default void cancel() { }
     }
     private static final NavigationAction[] ORDER={
-            NavigationAction.HOME,NavigationAction.MENU,NavigationAction.BACK,NavigationAction.INPUT,
+            NavigationAction.POWER,NavigationAction.MUTE,NavigationAction.HOME,NavigationAction.MENU,NavigationAction.BACK,NavigationAction.INPUT,
             NavigationAction.VOLUME_UP,NavigationAction.VOLUME_DOWN,
             NavigationAction.REWIND,NavigationAction.PLAY,NavigationAction.PAUSE,NavigationAction.FAST_FORWARD};
     private final JoystickView joystick;
@@ -27,7 +27,7 @@ public final class NavigationCluster extends FrameLayout {
     public NavigationCluster(Context context,JoystickView joystick,
                              org.twinone.irremote.components.Button[] mapping,Action callback) {
         super(context); this.joystick=joystick; addView(joystick);
-        setBackgroundColor(0xff101c25);
+        setBackgroundColor(0xff303030);
         boolean haptic=SettingsActivity.getPreferences(context).getBoolean(
                 context.getString(org.twinone.irremote.R.string.pref_key_vibrate),true);
         Action guarded=new Action() {
@@ -48,7 +48,7 @@ public final class NavigationCluster extends FrameLayout {
     @Override protected void onMeasure(int widthSpec,int heightSpec) {
         float density=getResources().getDisplayMetrics().density;
         int width=resolveSize((int)(360*density),widthSpec);
-        int preferred=(int)Math.max(264*density,Math.min(width*.90f,viewportHeight>0 ? viewportHeight : width*.90f));
+        int preferred=(int)(304*density);
         int height=resolveSize(preferred,heightSpec);
         setMeasuredDimension(width,height); ensureGeometry(width,height,density);
         measure(joystick,geometry.joystick);

@@ -1,51 +1,42 @@
-/* GPL-3.0-or-later. All positions are derived from viewport, density and the orbit. */
+/* GPL-3.0-or-later. Compact controls sized in dp and placed from the viewport. */
 package org.twinone.irremote.ui;
-
 import java.util.EnumMap;
 import org.twinone.irremote.components.NavigationAction;
-
 public final class OrbitGeometry {
     public static final class Box {
         public final float left,top,right,bottom;
-        Box(float x,float y,float width,float height) { left=x; top=y; right=x+width; bottom=y+height; }
-        public float width() { return right-left; }
-        public float height() { return bottom-top; }
-        public float cx() { return (left+right)/2; }
-        public float cy() { return (top+bottom)/2; }
+        Box(float x,float y,float w,float h){left=x;top=y;right=x+w;bottom=y+h;}
+        public float width(){return right-left;} public float height(){return bottom-top;}
+        public float cx(){return (left+right)/2;} public float cy(){return (top+bottom)/2;}
     }
     public final Box joystick;
-    public final float hitRadius, orbitRadius, gap;
+    public final float hitRadius,orbitRadius,gap;
     public final EnumMap<NavigationAction,Box> controls=new EnumMap<>(NavigationAction.class);
-    public OrbitGeometry(float width,float height,float density) {
-        float padding=8*density;
+    public OrbitGeometry(float width,float height,float density){
         gap=8*density;
-        float target=48*density;
-        float satellite=Math.max(target,Math.min(56*density,Math.min(width,height)*.16f));
-        float mainRight=width-padding-target-gap;
-        float mainBottom=height-padding-target-gap;
-        float mainWidth=Math.max(1,mainRight-padding), mainHeight=Math.max(1,mainBottom-padding);
-        float extent=Math.min(mainWidth,mainHeight)/2;
-        float satelliteRadius=satellite/2;
-        // Diagonal satellite centers must clear the joystick's actual DOWN hit circle.
-        hitRadius=Math.max(1,(extent-satelliteRadius)*(float)Math.sqrt(2)-satelliteRadius-gap);
-        float side=hitRadius/.506f; // JoystickView: .46 * 1.10, including its touch halo.
-        float cx=mainRight-extent, cy=padding+mainHeight/2;
+        float target=48*density, satellite=56*density, rail=64*density;
+        float mainRight=width-gap-rail-gap;
+        float mainTop=target+2*gap, mainBottom=height-target-2*gap;
+        float cx=(gap+mainRight)/2,cy=(mainTop+mainBottom)/2;
+        float offsetX=(mainRight-gap-satellite)/2,offsetY=(mainBottom-mainTop-satellite)/2;
+        hitRadius=Math.min(92*density,Math.min((mainBottom-mainTop)/2,
+                (float)Math.hypot(offsetX,offsetY)-satellite/2-gap));
+        float side=hitRadius/.506f;
         joystick=new Box(cx-side/2,cy-side/2,side,side);
-        orbitRadius=hitRadius+satelliteRadius+gap;
-        float offset=orbitRadius/(float)Math.sqrt(2);
-        circle(NavigationAction.HOME,cx-offset,cy-offset,satellite);
-        circle(NavigationAction.MENU,cx+offset,cy-offset,satellite);
-        circle(NavigationAction.BACK,cx-offset,cy+offset,satellite);
-        circle(NavigationAction.INPUT,cx+offset,cy+offset,satellite);
-        float volumeX=width-padding-target/2, volumeOffset=(target+gap)/2;
-        circle(NavigationAction.VOLUME_UP,volumeX,cy-volumeOffset,target);
-        circle(NavigationAction.VOLUME_DOWN,volumeX,cy+volumeOffset,target);
+        orbitRadius=hitRadius+satellite/2+gap;
+
+        circle(NavigationAction.HOME,cx-offsetX,cy-offsetY,satellite);
+        circle(NavigationAction.MENU,cx+offsetX,cy-offsetY,satellite);
+        circle(NavigationAction.BACK,cx-offsetX,cy+offsetY,satellite);
+        circle(NavigationAction.INPUT,cx+offsetX,cy+offsetY,satellite);
+        controls.put(NavigationAction.POWER,new Box(gap,gap,88*density,target));
+        float railX=width-gap-rail;
+        controls.put(NavigationAction.VOLUME_UP,new Box(railX,cy-target*1.5f-gap,rail,target));
+        controls.put(NavigationAction.VOLUME_DOWN,new Box(railX,cy-target/2,rail,target));
+        controls.put(NavigationAction.MUTE,new Box(railX,cy+target/2+gap,rail,target));
         NavigationAction[] media={NavigationAction.REWIND,NavigationAction.PLAY,NavigationAction.PAUSE,NavigationAction.FAST_FORWARD};
-        float mediaSpace=(width-2*padding-4*target)/3;
-        for (int i=0;i<media.length;i++)
-            circle(media[i],padding+target/2+i*(target+mediaSpace),height-padding-target/2,target);
+        float cell=(width-5*gap)/4;
+        for(int i=0;i<media.length;i++) controls.put(media[i],new Box(gap+i*(cell+gap),height-gap-target,cell,target));
     }
-    private void circle(NavigationAction action,float cx,float cy,float diameter) {
-        controls.put(action,new Box(cx-diameter/2,cy-diameter/2,diameter,diameter));
-    }
+    private void circle(NavigationAction a,float x,float y,float diameter){controls.put(a,new Box(x-diameter/2,y-diameter/2,diameter,diameter));}
 }

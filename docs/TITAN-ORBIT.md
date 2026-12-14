@@ -1,109 +1,31 @@
-# Native Titan Orbit — 1.10.0
+# Titan Orbit — compact LG remote (1.10.1)
 
-## Review findings
+This revision follows the older LG remote's charcoal background, gray utility controls, orange volume controls and blue OK. It changes the native presentation and a display clone, not IR timing or imported source data.
 
-The 1.9.1 mapper compared whole labels after whitespace/case normalization.
-Icon-prefixed HOME/SETTINGS labels could therefore fail to match.
-JoystickLayout.replace built a rectangle from five directional controls and
-rejected replacement if another imported control intersected it. Circular
-auxiliary buttons could trigger rejection. DefaultRemoteFragment then added a
-native cluster above the unchanged original controls, creating duplicates.
+## Layout
 
-Inspection covered those mapping, geometry and fallback paths, the rectangular
-satellite renderer, and the joystick's touch radius, dead zone, release and haptics.
+Power is isolated at the top left. Home and Settings remain the upper circular satellites; Back and Input remain the lower satellites. The smaller joystick supports edge taps, drag, hold, release/cancel and deliberate center OK. OK retains directional-style haptics and sends once. Volume +, Volume − and Mute form a separate right-side column. Rewind, Play, Pause and Forward use rounded rectangular native vector controls with short labels that fit. Settings still maps to the Menu action.
 
-## Semantic commands and presentation
+The main panel is 304dp high. A 360dp square viewport with its 56dp toolbar shows the full primary panel. A narrower/shorter viewport can scroll. Satellite targets are 56dp; other native controls are at least 48dp high, separated by 8dp. Circle size and positions derive from density, available width and clearance to the satellites and volume rail. Tests check circular joystick clearance and rectangular control separation across 320–480dp widths and densities 1, 2 and 3.
 
-| Position | Native caption | Stable command key | Existing preference index |
-|---|---|---|---:|
-| Top left | Home | home | 6 |
-| Top right | Settings | menu | 7 |
-| Bottom left | Back | back | 5 |
-| Bottom right | Input | input | 8 |
+## Why the former version looked broken
 
-Settings deliberately retains the existing Menu/Settings command and preference.
-Native captions and vector icons never choose IR commands. NavigationAction has
-independent command keys, preference indices, labels and drawable references.
-The existing preference indices 0–8 are unchanged; volume/media indices are added
-at 9–14. An optional imported Button.action key supplies explicit semantics.
-Null keys are omitted by Gson, preserving existing export shape.
+The native panel scaled with width, making it too large on wider displays. Small circular media controls truncated their labels. The remainder projection removed native controls but retained the original Power/Mute/keypad coordinates. Those holes became large stretches of empty space.
 
-Manual UID mappings remain authoritative. Automatic selection considers explicit
-semantic keys, normalized text without decorative glyphs/variation selectors,
-then semantic IDs for unlabelled/icon controls. Ambiguous icon-only triangles use
-semantic IDs or manual mapping, not a guess between Play and Right. Unrecognized
-controls remain available below Orbit.
+Replacement now represents Power and Mute natively too, and compacts remaining controls into rows of up to four 48dp-high controls. It preserves source row order/grouping and imported colors, while removing empty vertical gaps. Only the display clone changes: source positions, dimensions, labels, IR strings and exports remain untouched. Buttons-only mode restores the imported layout. Alongside mode deliberately includes both sets of navigation controls.
 
-## Native controls and preservation
+## Mapping and preservation
 
-Satellites are circular AppCompat buttons with monochrome vector icons and small
-11sp labels. The joystick arrows and OK check also use native vectors. Volume
-Up/Down are stacked vertically on the right. Rewind, Play, Pause and Fast Forward
-have native vector controls beneath the orbit. Volume and seek holds use the
-existing continuous sender and release/cancel behavior; other satellite and
-transport taps send once. Missing actions are disabled.
+Stable preference indices 0–14 are unchanged. Power and Mute append indices 15 and 16. Native captions and vectors do not determine commands. Manual UID mappings remain authoritative; automatic mapping uses explicit action keys, normalized decorated labels, then semantic IDs for unlabeled controls. Duplicate recognized actions are removed from replacement even when a manual mapping is missing. Missing native actions remain disabled.
 
-Replacement mode always creates one Orbit. It no longer depends on imported
-navigation rectangles and never falls back to displaying duplicate controls.
-All recognized directions, satellites, volume and transport controls (including
-duplicate captions) and explicitly mapped UIDs are represented natively. Other
-controls remain in a compact display projection below.
+The transmission engine, carrier correction, repeat cadence, Pronto handling, Quick Access preferences, physical keyboard implementation, signing configuration, application ID and offline/GPLv3 operation are unchanged.
 
-The projection is a copy. Original IR strings, UIDs, positions, dimensions, colors,
-corner shapes and export data remain unchanged. Buttons only restores the original
-view; alongside mode deliberately retains both. A missing manual target stays
-disabled until remapped, instead of restoring duplicates.
+## Visual review
 
-The transmission engine, carrier correction, physical keyboard implementation
-and its preference keys are unchanged. No network permission, telemetry or account
-is introduced. GPLv3-or-later and offline operation are retained.
+![Square native test render](images/titan-orbit-square.png)
 
-## Geometry and ergonomics
+[Full remote render](images/titan-orbit-full.png) checks the keypad and utility rows as well as the joystick. These are actual Android native hierarchy renders using Robolectric API 28, 360dp width at 2× density. The representative fixture follows the supplied screenshots but uses synthetic test IR codes. It is not the user's exact remote file and is not a physical Titan screenshot.
 
-OrbitGeometry derives positions from the available viewport, density and primary
-circle. Satellites lie on diagonal rays outside the actual initial-touch circle,
-with an 8dp separation budget. Satellite diameters scale from 48 to 56dp; volume
-and transport targets are 48dp. The primary circle is biased toward the right side
-of its available region, while the separate volume rail stays on the right.
+Enable **Navigation controls → Titan Orbit replaces navigation**. No remote reimport is required.
 
-Height determines the circle size; geometry is cached until the viewport changes.
-OK has at least a 48dp hit diameter on practical tested viewports. Constrained
-screens scroll rather than overlay controls. Native controls have circular hit
-testing, not overlapping rectangular corner targets. An ornamental outer guide
-was removed after screenshot inspection found clipping and visual interference.
-
-Tests validate bounds, minimum target sizes and pairwise circular separation,
-including the joystick touch halo, volume rail and media row, across 320–480dp
-widths, compact/square heights and densities 1, 2 and 3. The original remainder
-starts below the native panel, with an 8dp gap to its bottom control row.
-
-## Haptics and repeats
-
-OK uses the same VIRTUAL_KEY feedback and enabled setting as directions. Its one
-haptic and one confirm callback share a single performClick path. Tests verify
-that disabling feedback suppresses the haptic but retains one command request.
-Held-direction cadence, cancel/release, neutral stop, batched gestures and
-no accidental OK after drag remain covered.
-
-## Square screenshot and build
-
-![Native square Titan Orbit render](images/titan-orbit-square.png)
-
-This image is generated from the actual Android native view hierarchy using
-Robolectric native graphics: API 28, 360×360dp, 2× density, 720×720 pixels.
-It is a native test render, not a screenshot from the Titan. The representative
-customized JSON/TXT fixture includes circular icon-prefixed controls, duplicates
-and a vertical volume rail. The exact user import was not supplied.
-
-Robolectric is pinned to 4.12.2 for Windows native graphics support. This changes
-test dependencies only, not the installed app's runtime dependencies. See the
-[Robolectric 4.12 announcement](https://github.com/robolectric/robolectric/discussions/8954).
-
-Build with the existing JDK 17 / Gradle 7.6.3 / AGP 7.4.2 / SDK 33 toolchain:
-
-    gradlew.bat --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
-
-The existing .signing/debug.keystore configuration is retained. Install over the
-existing app; do not uninstall or re-import. Hardware IR behavior and the Titan's
-physical vibration motor were not measured here. Compatibility remains unverified.
-See TEST-RESULTS-1.10.0.md for final validation and APK checks.
+[Validation and limits](TEST-RESULTS-1.10.1.md). Physical Titan/TV testing remains pending.
